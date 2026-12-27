@@ -106,6 +106,7 @@ gcloud services enable \
 for project_id in "${DEV_PROJECT}" "${PROD_PROJECT}"; do
   gcloud services enable \
     compute.googleapis.com \
+    artifactregistry.googleapis.com \
     container.googleapis.com \
     gkehub.googleapis.com \
     anthosconfigmanagement.googleapis.com \

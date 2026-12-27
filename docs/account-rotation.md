@@ -70,7 +70,7 @@ The script only links billing when a project is not already linked to the billin
 
 ## Deploy after bootstrap
 
-Run the **Terraform** workflow manually with `env=all` and `action=apply`. Terraform recreates the VPC, Cloud NAT, GKE Autopilot cluster, and Config Sync from the committed configuration. Config Sync and Argo CD then restore the platform components and applications from Git.
+Run the **Terraform** workflow manually with `env=all` and `action=apply`. Terraform recreates the VPC, firewall rules, Cloud NAT, and Artifact Registry from the committed configuration. Later stages add the GKE Autopilot cluster and Config Sync, which restore the platform components and applications from Git.
 
 ## Local commands
 
