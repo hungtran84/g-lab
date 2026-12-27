@@ -49,6 +49,21 @@ PROVIDER_ID="github"
 SA_ID="terraform-ci"
 SA_EMAIL="${SA_ID}@${OPS_PROJECT}.iam.gserviceaccount.com"
 
+# Newly created projects and service accounts can briefly return PERMISSION_DENIED
+# while IAM propagates, so retry a command a few times before giving up.
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    if "$@"; then
+      return 0
+    fi
+    echo "Command failed (attempt ${attempt}/6), retrying in 10s: $*" >&2
+    sleep 10
+  done
+  echo "Command still failing after 6 attempts: $*" >&2
+  return 1
+}
+
 ensure_project() {
   local project_id="$1"
   if gcloud projects describe "${project_id}" >/dev/null 2>&1; then
@@ -58,8 +73,19 @@ ensure_project() {
     gcloud projects create "${project_id}" --name="${project_id}"
   fi
 
-  echo "Linking billing account to ${project_id}."
-  gcloud billing projects link "${project_id}" --billing-account="${BILLING_ID}" >/dev/null
+  # Free-trial billing accounts reject even a no-op re-link once the linked-project
+  # quota is reached, so only link when the project is not already linked.
+  local linked
+  linked="$(gcloud billing projects describe "${project_id}" --format="value(billingAccountName)")"
+  if [[ "${linked}" == "billingAccounts/${BILLING_ID}" ]]; then
+    echo "Billing account already linked to ${project_id}."
+  else
+    echo "Linking billing account to ${project_id}."
+    if ! gcloud billing projects link "${project_id}" --billing-account="${BILLING_ID}" >/dev/null; then
+      echo "Could not link billing to ${project_id}. If this is a free-trial billing quota error, unlink billing from an unused project (for example the default 'My First Project') and re-run." >&2
+      exit 1
+    fi
+  fi
 }
 
 echo "==> Projects"
@@ -145,18 +171,21 @@ fi
 OPS_PROJECT_NUMBER="$(gcloud projects describe "${OPS_PROJECT}" --format="value(projectNumber)")"
 WIF_MEMBER="principalSet://iam.googleapis.com/projects/${OPS_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository/${REPO}"
 
-gcloud iam service-accounts add-iam-policy-binding "${SA_EMAIL}" \
+retry gcloud iam service-accounts add-iam-policy-binding "${SA_EMAIL}" \
   --project="${OPS_PROJECT}" \
   --role="roles/iam.workloadIdentityUser" \
   --member="${WIF_MEMBER}" \
   --condition=None >/dev/null
 
-gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+retry gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
   --member="serviceAccount:${SA_EMAIL}" \
   --role="roles/storage.objectAdmin" >/dev/null
 
+# The Terraform GCS backend also calls storage.buckets.get, which objectAdmin does not grant.
+retry gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}"   --member="serviceAccount:${SA_EMAIL}"   --role="roles/storage.legacyBucketReader" >/dev/null
+
 for project_id in "${DEV_PROJECT}" "${PROD_PROJECT}"; do
-  gcloud projects add-iam-policy-binding "${project_id}" \
+  retry gcloud projects add-iam-policy-binding "${project_id}" \
     --member="serviceAccount:${SA_EMAIL}" \
     --role="roles/owner" \
     --condition=None >/dev/null

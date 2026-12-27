@@ -29,7 +29,7 @@ make bootstrap GEN=2612 BILLING_ID=<billing-account-id>
 2. Enables the required APIs on the operations project and on both environment projects.
 3. Creates `gs://glab-tfstate-<GEN>` in the operations project with uniform bucket-level access and object versioning.
 4. Creates a Workload Identity pool and a GitHub OIDC provider restricted to this repository.
-5. Creates `terraform-ci@glab-ops-<GEN>.iam.gserviceaccount.com`, allows GitHub Actions from this repository to impersonate it, grants object admin on the state bucket, and grants owner on the development and production projects.
+5. Creates `terraform-ci@glab-ops-<GEN>.iam.gserviceaccount.com`, allows GitHub Actions from this repository to impersonate it, grants object admin plus legacy bucket reader (for `storage.buckets.get`, which the Terraform GCS backend needs) on the state bucket, and grants owner on the development and production projects.
 6. Stores the account-specific values on the GitHub repository:
     - Repository **variables**: `TF_STATE_BUCKET`, `DEV_PROJECT_ID`, and `PROD_PROJECT_ID`.
     - Actions **secrets**: `GCP_WIF_PROVIDER` (the OIDC Workload Identity provider) and `GCP_SA_EMAIL` (the deploy service account).
@@ -56,6 +56,17 @@ gh secret set GCP_SA_EMAIL      --repo hungtran84/g-lab --body "$GCP_SA_EMAIL"
 ```
 
 Delete the file after the values are synced.
+
+### Free-trial billing quota
+
+A free-trial billing account can only be linked to a small number of projects (3 on the account used for `GEN=2712`). The default `My First Project` created at signup already uses one slot, so linking `glab-prod-<GEN>` can fail with `Cloud billing quota exceeded`. Unlink billing from that unused default project and re-run bootstrap:
+
+```bash
+gcloud billing projects unlink <default-project-id>
+make bootstrap GEN=<GEN> BILLING_ID=<billing-account-id>
+```
+
+The script only links billing when a project is not already linked to the billing account, because the free-trial quota also rejects a no-op re-link. IAM bindings are retried for up to a minute to absorb propagation delays right after projects and service accounts are created.
 
 ## Deploy after bootstrap
 
