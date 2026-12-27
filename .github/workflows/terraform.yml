@@ -49,8 +49,10 @@ jobs:
           filters: |
             dev:
               - 'infra/dev/**'
+              - '.github/workflows/terraform.yml'
             prod:
               - 'infra/prod/**'
+              - '.github/workflows/terraform.yml'
 
       - name: Build environment matrix
         id: set
@@ -135,13 +137,30 @@ jobs:
           echo "TF_VAR_project_id=${project_id}" >> "${GITHUB_ENV}"
 
       - name: Terraform fmt
+        id: fmt
+        continue-on-error: true
         run: terraform fmt -check
 
       - name: Terraform init
+        id: init
         run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
 
       - name: Terraform validate
+        id: validate
+        continue-on-error: true
         run: terraform validate
+
+      - name: Checkov security scan
+        id: checkov
+        continue-on-error: true
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/${{ matrix.env }}
+          framework: terraform
+          download_external_modules: true
+          soft_fail: false
+          quiet: true
+          compact: true
 
       - name: Terraform plan
         id: plan
@@ -162,6 +181,9 @@ jobs:
         uses: actions/github-script@v7
         env:
           ENV_NAME: ${{ matrix.env }}
+          FMT_OUTCOME: ${{ steps.fmt.outcome }}
+          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
+          CHECKOV_OUTCOME: ${{ steps.checkov.outcome }}
           PLAN_STATUS: ${{ steps.plan.outputs.status }}
         with:
           script: |
@@ -175,10 +197,13 @@ jobs:
             if (plan.length > limit) {
               plan = plan.slice(0, limit) + '\n\n... truncated ...';
             }
+            const label = (outcome) => outcome === 'success' ? 'passed' : (outcome === 'skipped' ? 'skipped' : 'failed');
             const status = process.env.PLAN_STATUS === '0' ? 'succeeded' : 'failed';
             const body = [
               marker,
               `### Terraform plan: \`${envName}\` (${status})`,
+              '',
+              `Checks: fmt **${label(process.env.FMT_OUTCOME)}**, validate **${label(process.env.VALIDATE_OUTCOME)}**, Checkov **${label(process.env.CHECKOV_OUTCOME)}**, plan **${status}**`,
               '',
               '<details>',
               '<summary>Show plan</summary>',
@@ -215,9 +240,11 @@ jobs:
               });
             }
 
-      - name: Fail if plan failed
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')) && steps.plan.outputs.status != '0'
-        run: exit 1
+      - name: Fail if a check failed
+        if: steps.fmt.outcome != 'success' || steps.validate.outcome != 'success' || steps.checkov.outcome != 'success' || ((github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')) && steps.plan.outputs.status != '0')
+        run: |
+          echo "fmt=${{ steps.fmt.outcome }} validate=${{ steps.validate.outcome }} checkov=${{ steps.checkov.outcome }} plan=${{ steps.plan.outputs.status }}"
+          exit 1
 
       - name: Terraform apply
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')

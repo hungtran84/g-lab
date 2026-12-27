@@ -11,3 +11,4 @@ override.tf.json
 terraform.rc
 site/
 .venv/
+.external_modules/

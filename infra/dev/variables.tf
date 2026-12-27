@@ -4,14 +4,9 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "GCP region for the subnet, Cloud NAT, and regional GKE Autopilot cluster."
+  description = "GCP region for the subnet, Cloud NAT, and Artifact Registry repository."
   type        = string
   default     = "asia-southeast1"
-}
-
-variable "cluster_name" {
-  description = "Name of the GKE Autopilot cluster. Also used as the fleet membership ID."
-  type        = string
 }
 
 variable "network_name" {
@@ -20,63 +15,43 @@ variable "network_name" {
 }
 
 variable "subnet_name" {
-  description = "Name of the GKE subnet."
+  description = "Name of the subnet reserved for GKE."
   type        = string
 }
 
 variable "subnet_cidr" {
-  description = "Primary CIDR of the GKE subnet (nodes)."
+  description = "Primary CIDR of the subnet (nodes)."
   type        = string
 }
 
 variable "pods_range_name" {
-  description = "Name of the secondary range used by Pods."
+  description = "Name of the secondary range reserved for Pods."
   type        = string
 }
 
 variable "pods_cidr" {
-  description = "Secondary CIDR used by Pods."
+  description = "Secondary CIDR reserved for Pods."
   type        = string
 }
 
 variable "services_range_name" {
-  description = "Name of the secondary range used by Services."
+  description = "Name of the secondary range reserved for Services."
   type        = string
 }
 
 variable "services_cidr" {
-  description = "Secondary CIDR used by Services."
+  description = "Secondary CIDR reserved for Services."
   type        = string
 }
 
-variable "master_cidr" {
-  description = "Private /28 CIDR for the GKE control plane peering."
+variable "registry_id" {
+  description = "Artifact Registry repository ID for OCI Docker images and Helm charts."
   type        = string
+  default     = "glab"
 }
 
-variable "gitops_repo_url" {
-  description = "Public Git repository that Config Sync reads."
-  type        = string
-  default     = "https://github.com/hungtran84/g-lab.git"
-}
-
-variable "gitops_revision" {
-  description = "Git branch that Config Sync tracks."
-  type        = string
-  default     = "main"
-}
-
-variable "addons" {
-  description = "Toggle map for platform components installed by Config Sync. Supported keys: argocd, awx, jenkins."
-  type        = map(bool)
-  default = {
-    argocd  = true
-    awx     = false
-    jenkins = false
-  }
-
-  validation {
-    condition     = alltrue([for name in keys(var.addons) : contains(["argocd", "awx", "jenkins"], name)])
-    error_message = "addons keys must be one of: argocd, awx, jenkins."
-  }
+variable "registry_immutable_tags" {
+  description = "Reject pushes that would overwrite an existing image tag in the registry."
+  type        = bool
+  default     = false
 }
