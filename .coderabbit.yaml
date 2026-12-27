@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "infra/**"
+      instructions: >-
+        Pure Terraform that calls official terraform-google-modules directly, with no Terragrunt
+        and no local modules. GCP project IDs and the Terraform state bucket name must never be
+        hardcoded; they come from TF_VAR_project_id and -backend-config. Flag unnecessary billable
+        GCP resources: this is a Free Trial lab, and VPC Flow Logs are intentionally disabled for
+        cost control. Every Checkov skip comment must include a clear rationale.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Workflows must authenticate to Google Cloud with GitHub OIDC (Workload Identity Federation)
+        and never use service account keys. Permissions must follow least privilege. Pull request
+        plan comments must be updated in place (one sticky comment per environment) and must not
+        expose secrets.
+    - path: "gitops/**"
+      instructions: >-
+        Kubernetes, Config Sync, and Argo CD manifests. Flag any plaintext secrets, tokens, or
+        credentials, and check compatibility with GKE Autopilot.
+    - path: "argocd-apps/**"
+      instructions: >-
+        Argo CD Application manifests in the flat argocd-apps/<env> layout. Flag any plaintext
+        secrets, tokens, or credentials.
+    - path: "docs/**"
+      instructions: >-
+        English-only MkDocs Material documentation. Check that it stays aligned with the actual
+        Terraform configuration and CI behavior.
+  tools:
+    checkov:
+      enabled: true
+    tflint:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: true
