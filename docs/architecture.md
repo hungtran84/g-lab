@@ -2,7 +2,7 @@
 
 Each environment lives in its own GCP project and its own Terraform state. The operations project holds only shared bootstrap resources: the state bucket and the GitHub Workload Identity Federation pool.
 
-Stage 1 creates the foundation shown below. GKE Autopilot and Config Sync are added in the next stage.
+Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster shown below. Config Sync is added in the next stage.
 
 ```mermaid
 flowchart LR
@@ -14,11 +14,13 @@ flowchart LR
 
   subgraph dev["glab-dev-GEN"]
     devVpc["VPC + firewall rules + Cloud NAT"]
+    devGke["GKE Autopilot"]
     devReg["Artifact Registry (OCI Docker + Helm)"]
   end
 
   subgraph prod["glab-prod-GEN"]
     prodVpc["VPC + firewall rules + Cloud NAT"]
+    prodGke["GKE Autopilot"]
     prodReg["Artifact Registry (OCI Docker + Helm)"]
   end
 
@@ -27,7 +29,9 @@ flowchart LR
   bucket --- dev
   bucket --- prod
   wif --> sa
+  devVpc --> devGke
   devVpc --- devReg
+  prodVpc --> prodGke
   prodVpc --- prodReg
 ```
 
@@ -47,14 +51,33 @@ The repository uses plain Terraform. There is no Terragrunt layer and no local m
 | `firewall.tf` | `google_compute_firewall` ingress rules |
 | `nat.tf` | `terraform-google-modules/cloud-router/google` |
 | `registry.tf` | `google_artifact_registry_repository` |
+| `gke.tf` | `terraform-google-modules/kubernetes-engine/google//modules/beta-autopilot-private-cluster` |
 
 ## Network
 
 - Custom VPC, one regional subnet, Private Google Access enabled.
-- Secondary ranges for Pods and Services, reserved now so the GKE cluster added later can use them.
+- Secondary ranges for Pods and Services, used by the GKE Autopilot cluster.
 - VPC Flow Logs are disabled to avoid Vended Network Logs charges ($0.25/GiB) in the free-trial lab. Checkov `CKV_GCP_26` is skipped for this reason.
 - Ingress firewall rules allow traffic only from the subnet and secondary ranges, plus Google Cloud health check ranges. Custom VPC networks have no rules by default, so everything else is dropped by the implied deny rule.
-- Cloud NAT, so workloads without external IPs still have egress, for example to pull images.
+- Cloud NAT, so private GKE nodes have egress, for example to pull images.
+
+## GKE Autopilot
+
+`gke.tf` creates one regional Autopilot cluster per environment:
+
+- Private nodes, which have no external IP addresses, and a public control-plane endpoint so `kubectl` can reach the cluster without a bastion. The control plane `/28` is set per environment (`master_cidr`).
+- The cluster uses the subnet and the Pod and Service secondary ranges created in stage 1.
+- Release channel `REGULAR`.
+- Labels `environment` and `managed_by`.
+- The cluster is registered with the project fleet, which Config Sync needs in the next stage.
+- Deletion protection is off so a lab cluster can be destroyed.
+- Intranode visibility stays off to avoid extra network telemetry charges.
+
+Get cluster credentials with the `get_credentials_command` output:
+
+```bash
+terraform -chdir=infra/dev output -raw get_credentials_command
+```
 
 ## Artifact Registry
 

@@ -55,3 +55,13 @@ variable "registry_immutable_tags" {
   type        = bool
   default     = false
 }
+
+variable "cluster_name" {
+  description = "Name of the GKE Autopilot cluster. Also used as the fleet membership ID."
+  type        = string
+}
+
+variable "master_cidr" {
+  description = "Private /28 CIDR for the GKE control plane peering."
+  type        = string
+}

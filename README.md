@@ -2,7 +2,7 @@
 
 Trunk-based Terraform and GitOps lab for Google Cloud.
 
-The infrastructure is rolled out in stages. Stage 1 creates the foundation in separate `dev` and `prod` projects: a custom VPC with Cloud NAT and internal firewall rules, plus an Artifact Registry Docker repository that stores both OCI container images and OCI Helm charts, similar to Amazon ECR. GKE Autopilot and Config Sync follow in the next stage. The `gitops/` and `argocd-apps/` directories are already in the repository for that stage.
+The infrastructure is rolled out in stages. Stage 1 created the foundation in separate `dev` and `prod` projects: a custom VPC with Cloud NAT and internal firewall rules, plus an Artifact Registry Docker repository that stores both OCI container images and OCI Helm charts, similar to Amazon ECR. Stage 2 adds a regional GKE Autopilot cluster with private nodes to each environment. Config Sync and Argo CD follow in the next stage. The `gitops/` and `argocd-apps/` directories are already in the repository for that stage.
 
 ## Quick start
 
