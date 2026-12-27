@@ -37,7 +37,8 @@ g-lab is a small, trunk-based Google Cloud lab. Terraform creates one GKE Autopi
    make bootstrap GEN=2612 BILLING_ID=<billing-account-id>
    ```
 
-3. Deploy both environments from GitHub Actions: open **Actions**, select **Terraform**, choose **Run workflow**, set `env` to `all` and `action` to `apply`.
+3. Bootstrap stores `TF_STATE_BUCKET`, `DEV_PROJECT_ID`, and `PROD_PROJECT_ID` as GitHub repository variables, and `GCP_WIF_PROVIDER` and `GCP_SA_EMAIL` as GitHub Actions secrets.
+4. Deploy both environments from GitHub Actions: open **Actions**, select **Terraform**, choose **Run workflow**, set `env` to `all` and `action` to `apply`.
 
 Day-to-day changes go through pull requests. A pull request that touches `infra/dev` or `infra/prod` gets a Terraform plan comment for that environment. Merging to `main` applies the environments that changed.
 

@@ -37,7 +37,12 @@ Manual dispatch builds the matrix from the `env` input: `dev`, `prod`, or `all`.
 
 The workflow uses GitHub OIDC. It does not store a Google Cloud key. `google-github-actions/auth` exchanges the workflow token for the `terraform-ci` service account created by bootstrap.
 
-The environment selects the project:
+The OIDC configuration is read from GitHub Actions secrets:
+
+- `secrets.GCP_WIF_PROVIDER`: the Workload Identity provider
+- `secrets.GCP_SA_EMAIL`: the `terraform-ci` service account
+
+The environment selects the project from repository variables:
 
 - `dev` uses `vars.DEV_PROJECT_ID`
 - `prod` uses `vars.PROD_PROJECT_ID`

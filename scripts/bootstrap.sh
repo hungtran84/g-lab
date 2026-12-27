@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Idempotent bootstrap for a fresh GCP free-trial account.
 # Creates the ops/dev/prod projects, the Terraform state bucket, and GitHub OIDC,
-# then stores the account-specific values as GitHub repository variables.
+# then stores the account-specific values on GitHub: project IDs and the state
+# bucket as repository variables, and the OIDC provider and service account as
+# Actions secrets.
+#
+# Set SKIP_GH=1 to skip the gh commands and write the five values to
+# ${OUTPUT_ENV_FILE:-/tmp/glab-bootstrap.env} (mode 600) instead, so a machine
+# with gh authenticated can sync them later.
 set -euo pipefail
 
 GEN="${GEN:-}"
@@ -19,7 +25,15 @@ if [[ ! "${GEN}" =~ ^[a-z0-9]([a-z0-9-]{0,16}[a-z0-9])?$ ]]; then
   exit 1
 fi
 
-for cmd in gcloud gh; do
+SKIP_GH="${SKIP_GH:-0}"
+OUTPUT_ENV_FILE="${OUTPUT_ENV_FILE:-/tmp/glab-bootstrap.env}"
+
+required_cmds=(gcloud)
+if [[ "${SKIP_GH}" != "1" ]]; then
+  required_cmds+=(gh)
+fi
+
+for cmd in "${required_cmds[@]}"; do
   if ! command -v "${cmd}" >/dev/null 2>&1; then
     echo "Required command not found: ${cmd}" >&2
     exit 1
@@ -150,12 +164,34 @@ done
 
 WIF_PROVIDER="projects/${OPS_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}"
 
-echo "==> GitHub repository variables on ${REPO}"
-gh variable set TF_STATE_BUCKET --repo "${REPO}" --body "${STATE_BUCKET}"
-gh variable set DEV_PROJECT_ID --repo "${REPO}" --body "${DEV_PROJECT}"
-gh variable set PROD_PROJECT_ID --repo "${REPO}" --body "${PROD_PROJECT}"
-gh variable set GCP_WIF_PROVIDER --repo "${REPO}" --body "${WIF_PROVIDER}"
-gh variable set GCP_SA_EMAIL --repo "${REPO}" --body "${SA_EMAIL}"
+if [[ "${SKIP_GH}" == "1" ]]; then
+  echo "==> SKIP_GH=1: writing GitHub values to ${OUTPUT_ENV_FILE}"
+  umask 077
+  mkdir -p "$(dirname "${OUTPUT_ENV_FILE}")"
+  cat > "${OUTPUT_ENV_FILE}" <<EOF
+TF_STATE_BUCKET=${STATE_BUCKET}
+DEV_PROJECT_ID=${DEV_PROJECT}
+PROD_PROJECT_ID=${PROD_PROJECT}
+GCP_WIF_PROVIDER=${WIF_PROVIDER}
+GCP_SA_EMAIL=${SA_EMAIL}
+EOF
+  chmod 600 "${OUTPUT_ENV_FILE}"
+  github_sync="Values written to ${OUTPUT_ENV_FILE}. Sync them from a machine with gh authenticated:
+  set -a; . ${OUTPUT_ENV_FILE}; set +a
+  gh variable set TF_STATE_BUCKET --repo ${REPO} --body \"\${TF_STATE_BUCKET}\"
+  gh variable set DEV_PROJECT_ID  --repo ${REPO} --body \"\${DEV_PROJECT_ID}\"
+  gh variable set PROD_PROJECT_ID --repo ${REPO} --body \"\${PROD_PROJECT_ID}\"
+  gh secret set GCP_WIF_PROVIDER  --repo ${REPO} --body \"\${GCP_WIF_PROVIDER}\"
+  gh secret set GCP_SA_EMAIL      --repo ${REPO} --body \"\${GCP_SA_EMAIL}\""
+else
+  echo "==> GitHub repository variables and Actions secrets on ${REPO}"
+  gh variable set TF_STATE_BUCKET --repo "${REPO}" --body "${STATE_BUCKET}"
+  gh variable set DEV_PROJECT_ID --repo "${REPO}" --body "${DEV_PROJECT}"
+  gh variable set PROD_PROJECT_ID --repo "${REPO}" --body "${PROD_PROJECT}"
+  gh secret set GCP_WIF_PROVIDER --repo "${REPO}" --body "${WIF_PROVIDER}"
+  gh secret set GCP_SA_EMAIL --repo "${REPO}" --body "${SA_EMAIL}"
+  github_sync="GitHub repository variables and Actions secrets updated on ${REPO}."
+fi
 
 cat <<EOF
 
@@ -166,6 +202,8 @@ Bootstrap complete.
   State bucket:    gs://${STATE_BUCKET}
   WIF provider:    ${WIF_PROVIDER}
   Deploy identity: ${SA_EMAIL}
+
+${github_sync}
 
 Next: run the Terraform workflow with workflow_dispatch (env=all, action=apply),
 or open a pull request that touches infra/dev or infra/prod.

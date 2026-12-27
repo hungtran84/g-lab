@@ -30,9 +30,32 @@ make bootstrap GEN=2612 BILLING_ID=<billing-account-id>
 3. Creates `gs://glab-tfstate-<GEN>` in the operations project with uniform bucket-level access and object versioning.
 4. Creates a Workload Identity pool and a GitHub OIDC provider restricted to this repository.
 5. Creates `terraform-ci@glab-ops-<GEN>.iam.gserviceaccount.com`, allows GitHub Actions from this repository to impersonate it, grants object admin on the state bucket, and grants owner on the development and production projects.
-6. Sets five GitHub repository variables: `TF_STATE_BUCKET`, `DEV_PROJECT_ID`, `PROD_PROJECT_ID`, `GCP_WIF_PROVIDER`, and `GCP_SA_EMAIL`.
+6. Stores the account-specific values on the GitHub repository:
+    - Repository **variables**: `TF_STATE_BUCKET`, `DEV_PROJECT_ID`, and `PROD_PROJECT_ID`.
+    - Actions **secrets**: `GCP_WIF_PROVIDER` (the OIDC Workload Identity provider) and `GCP_SA_EMAIL` (the deploy service account).
 
-No service-account key is created. GitHub Actions authenticates with OIDC.
+No service-account key is created. GitHub Actions authenticates with OIDC, and the OIDC provider and service account values are kept in GitHub Actions secrets.
+
+### Bootstrap without `gh` on the same machine
+
+If the machine running bootstrap does not have `gh` authenticated as the repository owner, set `SKIP_GH=1`. The script skips every `gh` command and writes the five `key=value` lines to `OUTPUT_ENV_FILE` (default `/tmp/glab-bootstrap.env`, mode 600):
+
+```bash
+SKIP_GH=1 make bootstrap GEN=2612 BILLING_ID=<billing-account-id>
+```
+
+Copy that file to a machine where `gh` is authenticated, then sync the values:
+
+```bash
+set -a; . /tmp/glab-bootstrap.env; set +a
+gh variable set TF_STATE_BUCKET --repo hungtran84/g-lab --body "$TF_STATE_BUCKET"
+gh variable set DEV_PROJECT_ID  --repo hungtran84/g-lab --body "$DEV_PROJECT_ID"
+gh variable set PROD_PROJECT_ID --repo hungtran84/g-lab --body "$PROD_PROJECT_ID"
+gh secret set GCP_WIF_PROVIDER  --repo hungtran84/g-lab --body "$GCP_WIF_PROVIDER"
+gh secret set GCP_SA_EMAIL      --repo hungtran84/g-lab --body "$GCP_SA_EMAIL"
+```
+
+Delete the file after the values are synced.
 
 ## Deploy after bootstrap
 
