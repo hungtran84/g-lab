@@ -1,0 +1,228 @@
+name: Terraform
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment to run
+        type: choice
+        required: true
+        default: dev
+        options:
+          - dev
+          - prod
+          - all
+      action:
+        description: Terraform action
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      envs: ${{ steps.set.outputs.envs }}
+      has_changes: ${{ steps.set.outputs.has_changes }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Detect changed environments
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            dev:
+              - 'infra/dev/**'
+            prod:
+              - 'infra/prod/**'
+
+      - name: Build environment matrix
+        id: set
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ENV: ${{ inputs.env }}
+          DEV_CHANGED: ${{ steps.filter.outputs.dev }}
+          PROD_CHANGED: ${{ steps.filter.outputs.prod }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            case "${INPUT_ENV}" in
+              all) envs='["dev","prod"]' ;;
+              dev) envs='["dev"]' ;;
+              prod) envs='["prod"]' ;;
+              *) echo "Unsupported env: ${INPUT_ENV}" >&2; exit 1 ;;
+            esac
+            has_changes=true
+          else
+            selected=()
+            if [ "${DEV_CHANGED}" = "true" ]; then
+              selected+=("dev")
+            fi
+            if [ "${PROD_CHANGED}" = "true" ]; then
+              selected+=("prod")
+            fi
+            if [ "${#selected[@]}" -eq 0 ]; then
+              # Keep the matrix non-empty. The terraform job is skipped when has_changes is false.
+              envs='["dev"]'
+              has_changes=false
+            else
+              envs="$(printf '%s\n' "${selected[@]}" | jq -R . | jq -sc .)"
+              has_changes=true
+            fi
+          fi
+          echo "envs=${envs}" >> "${GITHUB_OUTPUT}"
+          echo "has_changes=${has_changes}" >> "${GITHUB_OUTPUT}"
+          echo "Selected environments: ${envs} (has_changes=${has_changes})"
+
+  terraform:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: terraform-${{ matrix.env }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ fromJson(needs.detect-changes.outputs.envs) }}
+    defaults:
+      run:
+        working-directory: infra/${{ matrix.env }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Select project
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.env }}" = "dev" ]; then
+            project_id="${{ vars.DEV_PROJECT_ID }}"
+          else
+            project_id="${{ vars.PROD_PROJECT_ID }}"
+          fi
+          if [ -z "${project_id}" ] || [ -z "${{ vars.TF_STATE_BUCKET }}" ]; then
+            echo "Repository variables TF_STATE_BUCKET, DEV_PROJECT_ID, and PROD_PROJECT_ID must be set by make bootstrap." >&2
+            exit 1
+          fi
+          echo "TF_VAR_project_id=${project_id}" >> "${GITHUB_ENV}"
+
+      - name: Terraform fmt
+        run: terraform fmt -check
+
+      - name: Terraform init
+        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        id: plan
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          set +e
+          terraform plan -no-color -input=false > plan.txt 2>&1
+          status=$?
+          set -e
+          echo "status=${status}" >> "${GITHUB_OUTPUT}"
+          cat plan.txt
+          exit "${status}"
+
+      - name: Comment plan on pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          ENV_NAME: ${{ matrix.env }}
+          PLAN_STATUS: ${{ steps.plan.outputs.status }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const envName = process.env.ENV_NAME;
+            const marker = `<!-- terraform-plan:${envName} -->`;
+            const planPath = path.join(process.env.GITHUB_WORKSPACE, 'infra', envName, 'plan.txt');
+            let plan = fs.existsSync(planPath) ? fs.readFileSync(planPath, 'utf8') : '(no plan output)';
+            const limit = 60000;
+            if (plan.length > limit) {
+              plan = plan.slice(0, limit) + '\n\n... truncated ...';
+            }
+            const status = process.env.PLAN_STATUS === '0' ? 'succeeded' : 'failed';
+            const body = [
+              marker,
+              `### Terraform plan: \`${envName}\` (${status})`,
+              '',
+              '<details>',
+              '<summary>Show plan</summary>',
+              '',
+              '~~~text',
+              plan,
+              '~~~',
+              '',
+              '</details>',
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
+
+      - name: Fail if plan failed
+        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')) && steps.plan.outputs.status != '0'
+        run: exit 1
+
+      - name: Terraform apply
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+        run: terraform apply -auto-approve -input=false
+
+      - name: Terraform destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+        run: terraform destroy -auto-approve -input=false

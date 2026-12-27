@@ -1,0 +1,26 @@
+site_name: g-lab
+site_description: Trunk-based Terraform and GitOps lab for GKE Autopilot
+repo_url: https://github.com/hungtran84/g-lab
+repo_name: hungtran84/g-lab
+
+theme:
+  name: material
+  palette:
+    primary: indigo
+    accent: indigo
+
+nav:
+  - Overview: index.md
+  - Architecture: architecture.md
+  - Account Rotation & Bootstrap: account-rotation.md
+  - GitOps & Argo CD: gitops.md
+  - CI/CD Pipeline: cicd.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
