@@ -63,6 +63,7 @@ Intentional exceptions are recorded next to the resource with a `# checkov:skip=
 - `CKV_TF_1`: official Google modules are pinned by registry version instead of a Git commit hash.
 - `CKV_GCP_84`: Artifact Registry uses Google-managed encryption instead of customer-managed keys.
 - `CKV2_GCP_18`: firewall rules are declared in `firewall.tf`, but Checkov does not link them to a network created inside a module.
+- `CKV_GCP_26`: VPC Flow Logs are intentionally disabled to avoid Vended Network Logs charges ($0.25/GiB).
 
 ## Pull request plans
 

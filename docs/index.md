@@ -5,7 +5,7 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 ## What stage 1 creates
 
 - Separate GCP projects for operations, development, and production: `glab-ops-<GEN>`, `glab-dev-<GEN>`, and `glab-prod-<GEN>`.
-- A custom VPC, a regional subnet with secondary ranges reserved for Pods and Services, VPC Flow Logs, internal firewall rules, and Cloud NAT in each environment project.
+- A custom VPC, a regional subnet with secondary ranges reserved for Pods and Services, internal firewall rules, and Cloud NAT in each environment project.
 - An Artifact Registry repository in Docker format, which stores both OCI container images and OCI Helm charts, similar to Amazon ECR.
 
 ## Layout

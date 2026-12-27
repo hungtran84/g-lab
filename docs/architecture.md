@@ -52,7 +52,7 @@ The repository uses plain Terraform. There is no Terragrunt layer and no local m
 
 - Custom VPC, one regional subnet, Private Google Access enabled.
 - Secondary ranges for Pods and Services, reserved now so the GKE cluster added later can use them.
-- VPC Flow Logs enabled with 50 percent sampling and a 10 minute aggregation interval.
+- VPC Flow Logs are disabled to avoid Vended Network Logs charges ($0.25/GiB) in the free-trial lab. Checkov `CKV_GCP_26` is skipped for this reason.
 - Ingress firewall rules allow traffic only from the subnet and secondary ranges, plus Google Cloud health check ranges. Custom VPC networks have no rules by default, so everything else is dropped by the implied deny rule.
 - Cloud NAT, so workloads without external IPs still have egress, for example to pull images.
 

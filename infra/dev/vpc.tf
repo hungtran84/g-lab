@@ -3,6 +3,7 @@ module "vpc" {
   version = "18.4.0"
   # checkov:skip=CKV_TF_1:Official Google modules are pinned by registry version, which is the supported release mechanism for the Terraform Registry.
   # checkov:skip=CKV2_GCP_18:The firewall rules for this VPC are declared in firewall.tf; Checkov does not link root-level firewall rules to a network created inside a module.
+  # checkov:skip=CKV_GCP_26:VPC Flow Logs are intentionally disabled in this free-trial lab to avoid Vended Network Logs charges of $0.25/GiB.
 
   project_id   = var.project_id
   network_name = var.network_name
@@ -15,11 +16,6 @@ module "vpc" {
       subnet_region         = var.region
       subnet_private_access = "true"
       description           = "GKE Autopilot subnet for dev"
-      # VPC Flow Logs with a low sampling rate keep log volume and cost small.
-      subnet_flow_logs          = "true"
-      subnet_flow_logs_interval = "INTERVAL_10_MIN"
-      subnet_flow_logs_sampling = "0.5"
-      subnet_flow_logs_metadata = "INCLUDE_ALL_METADATA"
     }
   ]
 
