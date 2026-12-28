@@ -1,6 +1,6 @@
 # GitOps and Argo CD
 
-Stage 3 is dev only. `prod` has no cluster, so nothing in this page is applied there.
+Stage 3 is dev only. `prod` has no cluster, so nothing in this page is applied there. The dev lab runs only Argo CD.
 
 ```mermaid
 flowchart TD
@@ -9,9 +9,7 @@ flowchart TD
   boot --> argocd["Minimal Argo CD"]
   boot --> root["root-app"]
   root --> apps["argocd-apps/dev"]
-  apps --> jenkins["Jenkins"]
-  apps --> awxop["AWX Operator"]
-  apps --> awx["AWX glab-awx"]
+  apps --> placeholder["lab-dev-apps-placeholder ConfigMap"]
 ```
 
 ## Config Sync
@@ -31,71 +29,44 @@ The directory is plain YAML, so Config Sync does not need to render Kustomize. I
 - `appproject.yaml`: the `lab-dev` AppProject
 - `root-app.yaml`: the root Application that watches `argocd-apps/dev`
 
-The empty upstream `argocd-secret` is omitted. Argo CD creates that Secret itself, including the initial admin password. If Config Sync managed it, drift prevention would fight those writes.
+The empty upstream `argocd-secret` is kept and annotated with `client.lifecycle.config.k8s.io/mutation: ignore`. Config Sync creates the Secret when it is missing, which `argocd-server` requires at startup, and then ignores later changes that Argo CD writes into it, including the admin password hash and `server.secretkey`. `configmanagement.gke.io/managed: disabled` is not used, because that annotation stops Config Sync from creating the object.
 
 ## Minimal Argo CD
 
-Only four pods run: `argocd-server`, `argocd-repo-server`, `argocd-application-controller`, and `argocd-redis`.
+Only four pods run, each with one replica: `argocd-server`, `argocd-repo-server`, `argocd-application-controller`, and `argocd-redis`. Dex, the notifications controller, the ApplicationSet controller, and Redis HA are not installed.
 
-Every container and init container sets explicit requests, because Autopilot assigns 0.5 vCPU and 2 GiB to a container that declares none:
+Every container and init container sets explicit requests, because Autopilot assigns 0.5 vCPU and 2 GiB to a container that declares none. Requests are trimmed for a lab with almost no applications. Each container sets a memory limit with headroom above its request, and no CPU limit, so CPU can burst when a sync runs:
 
-| Container | CPU request | Memory request |
-| --- | --- | --- |
-| `argocd-server` | 100m | 256Mi |
-| `argocd-repo-server` and its `copyutil` init container | 100m and 50m | 256Mi and 128Mi |
-| `argocd-application-controller` | 150m | 384Mi |
-| `argocd-redis` and its `secret-init` init container | 50m | 128Mi |
+| Container | CPU request | Memory request | Memory limit |
+| --- | --- | --- | --- |
+| `argocd-server` | 50m | 128Mi | 256Mi |
+| `argocd-repo-server` | 50m | 128Mi | 384Mi |
+| `copyutil` init container of the repo server | 50m | 64Mi | 128Mi |
+| `argocd-application-controller` | 50m | 256Mi | 512Mi |
+| `argocd-redis` | 50m | 64Mi | 128Mi |
+| `secret-init` init container of Redis | 50m | 64Mi | 128Mi |
+
+The four pods request 200m CPU and 576Mi memory in total, down from 400m CPU and 1Gi. Every request is at least the Autopilot bursting minimum of 50m CPU and 52Mi memory, and every CPU to memory ratio is between 1:1 and 1:6.5.
 
 `argocd-cmd-params-cm` sets `server.insecure: "true"` so the UI works through `kubectl port-forward` over HTTP. `argocd-rbac-cm` sets `policy.default: role:readonly`. The built-in `admin` user is unchanged.
 
-`lab-dev` allows the repository and the Jenkins and AWX Operator chart repositories, and allows destinations in `argocd`, `jenkins`, and `awx`.
+`lab-dev` allows only the `https://github.com/hungtran84/g-lab.git` repository and destinations in the `argocd` namespace.
 
-## Jenkins and AWX
+## Applications
 
-`root-app` syncs `argocd-apps/dev` with prune and self-heal. Argo CD directory sync is not recursive, so the AWX custom resource in `argocd-apps/dev/awx` is applied only by the `awx` Application.
+`root-app` syncs `argocd-apps/dev` with prune and self-heal. The directory holds one ConfigMap, `lab-dev-apps-placeholder`, in the `argocd` namespace. Argo CD reports a `ComparisonError` when a directory source contains no Kubernetes manifests, so the ConfigMap keeps `root-app` Synced and Healthy while there are no lab applications. Replace it with Application manifests when the lab needs them. Argo CD directory sync is not recursive, so files in subdirectories are ignored.
 
-| Application | Source | Namespace |
-| --- | --- | --- |
-| `jenkins` | Helm chart `jenkins` 5.16.3 from `https://charts.jenkins.io` | `jenkins` |
-| `awx-operator` | Helm chart `awx-operator` 3.2.1 from `https://ansible-community.github.io/awx-operator-helm/` | `awx` |
-| `awx` | `argocd-apps/dev/awx/glab-awx.yaml` | `awx` |
+## Removing Jenkins and AWX
 
-Jenkins uses release name `jenkins`, so the controller StatefulSet is named `jenkins`. The controller requests 100m CPU and 512Mi memory, the home PVC is 8Gi on `standard-rwo`, and `controller.sidecars.configAutoReload.enabled` is `false`. Kubernetes agents are enabled and disappear after each build.
+Earlier versions of the lab deployed Jenkins and AWX from `argocd-apps/dev`. Those Applications are removed, and `root-app` prunes the Application objects. The Applications did not set the `resources-finalizer.argocd.argoproj.io` finalizer, so pruning them does not delete the resources they created. Workloads, Services, and the 8Gi persistent volume claims in the `jenkins` and `awx` namespaces, plus the AWX operator CRDs, can stay in the cluster until they are deleted manually.
 
-AWX is named `glab-awx`. `projects_persistence` is `false`, execution environments are ephemeral, and Postgres uses an 8Gi volume. Web, task, execution environment, Redis, rsyslog, init, and Postgres containers all set small requests.
+## Access the UI
 
-## Sleep and wake
-
-KEDA is not used. Jenkins build agents and AWX execution environments already stop when idle. To stop the always-on controllers while keeping their disks:
+The cluster is not public. Use port-forward after getting credentials.
 
 ```bash
 make kubeconfig PROJECT_ID=<dev-project-id>
-make sleep
-make wake
+make argocd
 ```
 
-`make sleep` scales StatefulSet `jenkins` to 0 and patches `glab-awx` with `web_replicas: 0` and `task_replicas: 0`. `make wake` sets those values back to 1. The AWX Postgres pod stays running so the database volume is kept.
-
-The Jenkins Application ignores `/spec/replicas` on StatefulSet `jenkins`. The AWX Application ignores `/spec/replicas`, `/spec/web_replicas`, and `/spec/task_replicas` on `AWX/glab-awx`. Both set `RespectIgnoreDifferences=true`, so self-heal does not undo sleep or wake.
-
-## Access the UIs
-
-The cluster is not public. Use port-forward after `make kubeconfig`.
-
-Argo CD, then open `http://localhost:8080`. The user is `admin`. Read the initial password with `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
-
-```bash
-kubectl -n argocd port-forward svc/argocd-server 8080:80
-```
-
-Jenkins, then open `http://localhost:8081`. The user is `admin`. Read the password with `kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d`.
-
-```bash
-kubectl -n jenkins port-forward svc/jenkins 8081:8080
-```
-
-AWX, then open `http://localhost:8082`. The user is `admin`. Read the password with `kubectl -n awx get secret glab-awx-admin-password -o jsonpath='{.data.password}' | base64 -d`.
-
-```bash
-kubectl -n awx port-forward svc/glab-awx-service 8082:80
-```
+Then open `http://localhost:8080`. The user is `admin`. Read the initial password with `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.

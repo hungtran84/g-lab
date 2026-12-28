@@ -1,6 +1,6 @@
 # g-lab
 
-g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Stage 3 enables Config Sync on `dev`. Config Sync installs a minimal Argo CD, and Argo CD deploys small Jenkins and AWX instances.
+g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Stage 3 enables Config Sync on `dev`. Config Sync installs a minimal Argo CD, which is the only workload the dev lab runs.
 
 ## What stage 1 creates
 
@@ -18,8 +18,7 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 
 - Config Sync on the `glab-dev` fleet membership, syncing `gitops/bootstrap/dev` from `main`.
 - A minimal Argo CD in the `argocd` namespace with four pods: server, repo server, application controller, and Redis.
-- Jenkins from the official Helm chart and AWX from the AWX Operator Helm chart, both kept small for Autopilot.
-- `make sleep` and `make wake` to scale the Jenkins controller and the AWX web and task pods to zero and back.
+- A `root-app` Application that syncs `argocd-apps/dev`, which holds a placeholder ConfigMap until the lab needs more applications.
 
 ## Layout
 
@@ -30,9 +29,9 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 │   └── prod/         # VPC, firewall rules, NAT, Artifact Registry for prod
 ├── gitops/
 │   ├── bootstrap/dev # Config Sync directory: minimal Argo CD and root-app
-│   └── components/   # earlier component manifests, not synced
+│   └── components/   # upstream Argo CD manifests, not synced
 ├── argocd-apps/
-│   ├── dev/          # Jenkins and AWX Applications for the dev cluster
+│   ├── dev/          # dev Applications synced by root-app (placeholder only)
 │   └── prod/         # placeholder Applications for a future prod cluster
 ├── docs/             # MkDocs source
 ├── scripts/bootstrap.sh

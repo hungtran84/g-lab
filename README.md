@@ -2,7 +2,7 @@
 
 Trunk-based Terraform and GitOps lab for Google Cloud.
 
-The infrastructure is rolled out in stages. Stage 1 created the foundation in separate `dev` and `prod` projects: a custom VPC with Cloud NAT and internal firewall rules, plus an Artifact Registry Docker repository that stores both OCI container images and OCI Helm charts, similar to Amazon ECR. Stage 2 adds a regional GKE Autopilot cluster with private nodes to the `dev` environment only. `prod` stays at the stage 1 foundation, so the billing account uses only the one GKE cluster whose management fee is free. Stage 3 enables Config Sync on the `dev` cluster. Config Sync installs a minimal Argo CD, and Argo CD deploys small Jenkins and AWX instances. `prod` still has no cluster.
+The infrastructure is rolled out in stages. Stage 1 created the foundation in separate `dev` and `prod` projects: a custom VPC with Cloud NAT and internal firewall rules, plus an Artifact Registry Docker repository that stores both OCI container images and OCI Helm charts, similar to Amazon ECR. Stage 2 adds a regional GKE Autopilot cluster with private nodes to the `dev` environment only. `prod` stays at the stage 1 foundation, so the billing account uses only the one GKE cluster whose management fee is free. Stage 3 enables Config Sync on the `dev` cluster. Config Sync installs a minimal Argo CD, which is the only workload the dev lab runs. `prod` still has no cluster.
 
 ## Quick start
 
@@ -22,8 +22,8 @@ Open a pull request that changes `infra/dev` or `infra/prod` to see the Checkov 
 | --- | --- |
 | `infra/dev`, `infra/prod` | Flat Terraform for each environment, with its own state prefix |
 | `gitops/bootstrap/dev` | Config Sync directory for `dev`: minimal Argo CD, the `lab-dev` project, and `root-app` |
-| `gitops/components` | Earlier component manifests kept for reference; Config Sync does not sync this directory |
-| `argocd-apps/dev` | Jenkins and AWX Applications for the dev cluster, plus the AWX instance in `argocd-apps/dev/awx` |
+| `gitops/components/argocd` | Upstream Argo CD manifests kept for reference; Config Sync does not sync this directory |
+| `argocd-apps/dev` | Applications for the dev cluster, synced by `root-app`. It holds only a placeholder ConfigMap while the lab runs just Argo CD |
 | `argocd-apps/prod` | Placeholder Applications for a future prod cluster |
 | `scripts/bootstrap.sh` | Idempotent account bootstrap |
 | `docs` | MkDocs Material documentation |
@@ -44,7 +44,6 @@ make fmt
 make validate
 make docs
 make kubeconfig PROJECT_ID=<dev-project-id>
-make sleep
-make wake
+make argocd
 make plan ENV=dev PROJECT_ID=<project-id> TF_STATE_BUCKET=<bucket>
 ```

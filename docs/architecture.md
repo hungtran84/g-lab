@@ -2,7 +2,7 @@
 
 Each environment lives in its own GCP project and its own Terraform state. The operations project holds only shared bootstrap resources: the state bucket and the GitHub Workload Identity Federation pool.
 
-Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster in `dev`, shown below. `prod` stays at stage 1. Stage 3 adds Config Sync, Argo CD, Jenkins, and AWX on that dev cluster.
+Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster in `dev`, shown below. `prod` stays at stage 1. Stage 3 adds Config Sync and a minimal Argo CD on that dev cluster.
 
 ```mermaid
 flowchart LR

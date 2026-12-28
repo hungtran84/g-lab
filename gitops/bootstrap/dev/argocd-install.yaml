@@ -1,8 +1,10 @@
 # Minimal Argo CD v3.6.7 for the dev cluster, rendered from gitops/components/argocd/install.yaml
 # by removing Dex, the notifications controller, and the ApplicationSet controller.
 # Every container and init container sets explicit resource requests for GKE Autopilot.
-# The empty argocd-secret is omitted so Argo CD can create and rotate its own admin password
-# without fighting Config Sync drift prevention.
+# The empty argocd-secret is declared with client.lifecycle.config.k8s.io/mutation: ignore.
+# Config Sync creates it when it is absent, then leaves later writes by Argo CD alone
+# (admin password hash, server.secretkey, and TLS material), even with prevent_drift enabled.
+# Resource requests are trimmed for a small lab. Limits are memory only, so CPU can burst.
 # Regenerate rather than editing by hand if the upstream manifest changes.
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -8834,6 +8836,8 @@ spec:
         resources:
           requests:
             cpu: 50m
+            memory: 64Mi
+          limits:
             memory: 128Mi
       initContainers:
       - command:
@@ -8855,6 +8859,8 @@ spec:
         resources:
           requests:
             cpu: 50m
+            memory: 64Mi
+          limits:
             memory: 128Mi
       nodeSelector:
         kubernetes.io/os: linux
@@ -9242,8 +9248,10 @@ spec:
           name: argocd-cmd-params-cm
         resources:
           requests:
-            cpu: 100m
-            memory: 256Mi
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 384Mi
       initContainers:
       - args:
         - /bin/cp /usr/local/bin/argocd /var/run/argocd/argocd && /bin/ln -sf /var/run/argocd/argocd
@@ -9268,6 +9276,8 @@ spec:
         resources:
           requests:
             cpu: 50m
+            memory: 64Mi
+          limits:
             memory: 128Mi
       nodeSelector:
         kubernetes.io/os: linux
@@ -9803,7 +9813,9 @@ spec:
           name: argocd-cmd-params-cm
         resources:
           requests:
-            cpu: 100m
+            cpu: 50m
+            memory: 128Mi
+          limits:
             memory: 256Mi
       nodeSelector:
         kubernetes.io/os: linux
@@ -10308,8 +10320,10 @@ spec:
         workingDir: /home/argocd
         resources:
           requests:
-            cpu: 150m
-            memory: 384Mi
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
       nodeSelector:
         kubernetes.io/os: linux
       serviceAccountName: argocd-application-controller
@@ -10456,3 +10470,15 @@ spec:
       app.kubernetes.io/name: argocd-server
   policyTypes:
   - Ingress
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  annotations:
+    client.lifecycle.config.k8s.io/mutation: ignore
+  labels:
+    app.kubernetes.io/name: argocd-secret
+    app.kubernetes.io/part-of: argocd
+  name: argocd-secret
+  namespace: argocd
+type: Opaque

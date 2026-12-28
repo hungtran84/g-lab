@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-dev-apps-placeholder
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: g-lab
+data:
+  purpose: >-
+    root-app syncs this directory. Argo CD reports a ComparisonError when a
+    directory source contains no Kubernetes manifests, so this ConfigMap keeps
+    root-app Synced and Healthy while the dev lab runs only Argo CD. Replace it
+    with real Applications when the lab needs them.
