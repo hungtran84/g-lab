@@ -64,6 +64,9 @@ Intentional exceptions are recorded next to the resource with a `# checkov:skip=
 - `CKV_GCP_84`: Artifact Registry uses Google-managed encryption instead of customer-managed keys.
 - `CKV2_GCP_18`: firewall rules are declared in `firewall.tf`, but Checkov does not link them to a network created inside a module.
 - `CKV_GCP_26`: VPC Flow Logs are intentionally disabled to avoid Vended Network Logs charges ($0.25/GiB).
+- `CKV_GCP_69`: GKE Autopilot always runs the GKE metadata server and manages node configuration.
+- `CKV_GCP_12`: GKE Autopilot uses Dataplane V2, which enforces Kubernetes NetworkPolicy.
+- `CKV_GCP_61`: Intranode visibility is left off to avoid extra network telemetry charges.
 
 ## Pull request plans
 

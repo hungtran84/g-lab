@@ -1,6 +1,6 @@
 # g-lab
 
-g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 creates the network foundation and an Artifact Registry repository in each environment. GKE Autopilot, Config Sync, and Argo CD follow in the next stage, using the `gitops/` and `argocd-apps/` directories already stored in this repository.
+g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Config Sync and Argo CD follow in the next stage, using the `gitops/` and `argocd-apps/` directories already stored in this repository.
 
 ## What stage 1 creates
 
@@ -8,12 +8,18 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 - A custom VPC, a regional subnet with secondary ranges reserved for Pods and Services, internal firewall rules, and Cloud NAT in each environment project.
 - An Artifact Registry repository in Docker format, which stores both OCI container images and OCI Helm charts, similar to Amazon ECR.
 
+## What stage 2 adds
+
+- A regional GKE Autopilot cluster (`glab-dev`) in `dev`, in `asia-southeast1`, with private nodes that use Cloud NAT for egress and a public control-plane endpoint.
+- A fleet membership for the cluster, which Config Sync uses in the next stage.
+- Cluster outputs: `cluster_name`, `cluster_location`, `cluster_endpoint`, and `get_credentials_command`.
+
 ## Layout
 
 ```text
 .
 ├── infra/
-│   ├── dev/          # VPC, firewall rules, NAT, Artifact Registry for dev
+│   ├── dev/          # VPC, firewall rules, NAT, Artifact Registry, GKE Autopilot for dev
 │   └── prod/         # VPC, firewall rules, NAT, Artifact Registry for prod
 ├── gitops/
 │   ├── components/   # argocd, awx, jenkins
