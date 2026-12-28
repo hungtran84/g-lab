@@ -2,7 +2,7 @@
 
 Each environment lives in its own GCP project and its own Terraform state. The operations project holds only shared bootstrap resources: the state bucket and the GitHub Workload Identity Federation pool.
 
-Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster shown below. Config Sync is added in the next stage.
+Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster in `dev`, shown below. `prod` stays at stage 1. Config Sync is added in the next stage.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,6 @@ flowchart LR
 
   subgraph prod["glab-prod-GEN"]
     prodVpc["VPC + firewall rules + Cloud NAT"]
-    prodGke["GKE Autopilot"]
     prodReg["Artifact Registry (OCI Docker + Helm)"]
   end
 
@@ -31,7 +30,6 @@ flowchart LR
   wif --> sa
   devVpc --> devGke
   devVpc --- devReg
-  prodVpc --> prodGke
   prodVpc --- prodReg
 ```
 
@@ -51,7 +49,7 @@ The repository uses plain Terraform. There is no Terragrunt layer and no local m
 | `firewall.tf` | `google_compute_firewall` ingress rules |
 | `nat.tf` | `terraform-google-modules/cloud-router/google` |
 | `registry.tf` | `google_artifact_registry_repository` |
-| `gke.tf` | `terraform-google-modules/kubernetes-engine/google//modules/beta-autopilot-private-cluster` |
+| `gke.tf` | `terraform-google-modules/kubernetes-engine/google//modules/beta-autopilot-private-cluster` (`dev` only) |
 
 ## Network
 
@@ -63,9 +61,9 @@ The repository uses plain Terraform. There is no Terragrunt layer and no local m
 
 ## GKE Autopilot
 
-`gke.tf` creates one regional Autopilot cluster per environment:
+`gke.tf` creates one regional Autopilot cluster in `dev`. `prod` has no cluster yet, so the billing account stays within the free tier of one GKE cluster:
 
-- Private nodes, which have no external IP addresses, and a public control-plane endpoint so `kubectl` can reach the cluster without a bastion. The control plane `/28` is set per environment (`master_cidr`).
+- Private nodes, which have no external IP addresses, and a public control-plane endpoint so `kubectl` can reach the cluster without a bastion. The control plane `/28` is set by `master_cidr`.
 - The cluster uses the subnet and the Pod and Service secondary ranges created in stage 1.
 - Release channel `REGULAR`.
 - Labels `environment` and `managed_by`.

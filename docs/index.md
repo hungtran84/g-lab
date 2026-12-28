@@ -1,6 +1,6 @@
 # g-lab
 
-g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes. Config Sync and Argo CD follow in the next stage, using the `gitops/` and `argocd-apps/` directories already stored in this repository.
+g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Config Sync and Argo CD follow in the next stage, using the `gitops/` and `argocd-apps/` directories already stored in this repository.
 
 ## What stage 1 creates
 
@@ -10,7 +10,7 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 
 ## What stage 2 adds
 
-- A regional GKE Autopilot cluster (`glab-dev` or `glab-prod`) in `asia-southeast1`, with private nodes that use Cloud NAT for egress and a public control-plane endpoint.
+- A regional GKE Autopilot cluster (`glab-dev`) in `dev`, in `asia-southeast1`, with private nodes that use Cloud NAT for egress and a public control-plane endpoint.
 - A fleet membership for the cluster, which Config Sync uses in the next stage.
 - Cluster outputs: `cluster_name`, `cluster_location`, `cluster_endpoint`, and `get_credentials_command`.
 
@@ -20,7 +20,7 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 .
 ├── infra/
 │   ├── dev/          # VPC, firewall rules, NAT, Artifact Registry, GKE Autopilot for dev
-│   └── prod/         # VPC, firewall rules, NAT, Artifact Registry, GKE Autopilot for prod
+│   └── prod/         # VPC, firewall rules, NAT, Artifact Registry for prod
 ├── gitops/
 │   ├── components/   # argocd, awx, jenkins
 │   └── bootstrap/    # Argo CD root Application per environment
