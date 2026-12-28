@@ -1,6 +1,6 @@
 # g-lab
 
-g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Config Sync and Argo CD follow in the next stage, using the `gitops/` and `argocd-apps/` directories already stored in this repository.
+g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out in stages through pull requests. Stage 1 created the network foundation and an Artifact Registry repository in each environment. Stage 2 adds a regional GKE Autopilot cluster with private nodes in `dev` only. `prod` stays at stage 1. Stage 3 enables Config Sync on `dev`. Config Sync installs a minimal Argo CD, and Argo CD deploys small Jenkins and AWX instances.
 
 ## What stage 1 creates
 
@@ -14,6 +14,13 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 - A fleet membership for the cluster, which Config Sync uses in the next stage.
 - Cluster outputs: `cluster_name`, `cluster_location`, `cluster_endpoint`, and `get_credentials_command`.
 
+## What stage 3 adds
+
+- Config Sync on the `glab-dev` fleet membership, syncing `gitops/bootstrap/dev` from `main`.
+- A minimal Argo CD in the `argocd` namespace with four pods: server, repo server, application controller, and Redis.
+- Jenkins from the official Helm chart and AWX from the AWX Operator Helm chart, both kept small for Autopilot.
+- `make sleep` and `make wake` to scale the Jenkins controller and the AWX web and task pods to zero and back.
+
 ## Layout
 
 ```text
@@ -22,11 +29,11 @@ g-lab is a small, trunk-based Google Cloud lab. The infrastructure is rolled out
 │   ├── dev/          # VPC, firewall rules, NAT, Artifact Registry, GKE Autopilot for dev
 │   └── prod/         # VPC, firewall rules, NAT, Artifact Registry for prod
 ├── gitops/
-│   ├── components/   # argocd, awx, jenkins
-│   └── bootstrap/    # Argo CD root Application per environment
+│   ├── bootstrap/dev # Config Sync directory: minimal Argo CD and root-app
+│   └── components/   # earlier component manifests, not synced
 ├── argocd-apps/
-│   ├── dev/          # Applications for the dev cluster
-│   └── prod/         # Applications for the prod cluster
+│   ├── dev/          # Jenkins and AWX Applications for the dev cluster
+│   └── prod/         # placeholder Applications for a future prod cluster
 ├── docs/             # MkDocs source
 ├── scripts/bootstrap.sh
 └── Makefile

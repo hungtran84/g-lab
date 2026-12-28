@@ -2,7 +2,7 @@
 
 Each environment lives in its own GCP project and its own Terraform state. The operations project holds only shared bootstrap resources: the state bucket and the GitHub Workload Identity Federation pool.
 
-Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster in `dev`, shown below. `prod` stays at stage 1. Config Sync is added in the next stage.
+Stage 1 created the network and registry foundation. Stage 2 adds the GKE Autopilot cluster in `dev`, shown below. `prod` stays at stage 1. Stage 3 adds Config Sync, Argo CD, Jenkins, and AWX on that dev cluster.
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ The repository uses plain Terraform. There is no Terragrunt layer and no local m
 - The cluster uses the subnet and the Pod and Service secondary ranges created in stage 1.
 - Release channel `REGULAR`.
 - Labels `environment` and `managed_by`.
-- The cluster is registered with the project fleet, which Config Sync needs in the next stage.
+- The cluster is registered with the project fleet, which Config Sync uses in stage 3.
 - Deletion protection is off so a lab cluster can be destroyed.
 - Intranode visibility stays off to avoid extra network telemetry charges.
 

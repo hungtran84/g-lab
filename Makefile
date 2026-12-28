@@ -11,7 +11,7 @@ ENV ?= dev
 TF_STATE_BUCKET ?=
 PROJECT_ID ?=
 
-.PHONY: bootstrap init plan apply destroy fmt validate docs
+.PHONY: bootstrap init plan apply destroy fmt validate docs kubeconfig sleep wake
 
 bootstrap:
 	@test -n "$(GEN)" || (echo "GEN is required, for example: make bootstrap GEN=2612 BILLING_ID=..." >&2; exit 1)
@@ -46,3 +46,17 @@ validate:
 
 docs:
 	mkdocs serve
+
+kubeconfig:
+	@test -n "$(PROJECT_ID)" || (echo "PROJECT_ID is required, for example: make kubeconfig PROJECT_ID=glab-dev-2712" >&2; exit 1)
+	gcloud container clusters get-credentials glab-dev --region $(REGION) --project $(PROJECT_ID)
+
+# Scale the dev Jenkins controller and AWX web/task pods to zero while keeping
+# their persistent volumes. Argo CD ignores those replica fields.
+sleep:
+	kubectl -n jenkins scale statefulset jenkins --replicas=0
+	kubectl -n awx patch awx glab-awx --type merge -p '{"spec":{"web_replicas":0,"task_replicas":0}}'
+
+wake:
+	kubectl -n jenkins scale statefulset jenkins --replicas=1
+	kubectl -n awx patch awx glab-awx --type merge -p '{"spec":{"web_replicas":1,"task_replicas":1}}'
