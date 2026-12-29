@@ -7,8 +7,14 @@ spec:
   description: Dev lab applications deployed by Argo CD.
   sourceRepos:
     - https://github.com/hungtran84/g-lab.git
+    - https://charts.jenkins.io
+    - https://ansible-community.github.io/awx-operator-helm/
   destinations:
     - namespace: argocd
+      server: https://kubernetes.default.svc
+    - namespace: jenkins
+      server: https://kubernetes.default.svc
+    - namespace: awx
       server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: rbac.authorization.k8s.io

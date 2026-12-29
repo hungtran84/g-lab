@@ -58,7 +58,11 @@ The four pods request 200m CPU and 576Mi memory in total, down from 400m CPU and
 
 ## Removing Jenkins and AWX
 
-Earlier versions of the lab deployed Jenkins and AWX from `argocd-apps/dev`. Those Applications are removed, and `root-app` prunes the Application objects. The Applications did not set the `resources-finalizer.argocd.argoproj.io` finalizer, so pruning them does not delete the resources they created. Workloads, Services, and the 8Gi persistent volume claims in the `jenkins` and `awx` namespaces, plus the AWX operator CRDs, can stay in the cluster until they are deleted manually.
+Earlier versions of the lab deployed Jenkins and AWX from `argocd-apps/dev`. Those Applications are removed, and `root-app` prunes the Application objects. The Applications did not set the `resources-finalizer.argocd.argoproj.io` finalizer, so pruning them does not delete the resources they created. Workloads, Services, and the 8Gi persistent volume claims in the `jenkins` and `awx` namespaces, plus the AWX operator CRDs, stayed in the cluster.
+
+To let Argo CD remove them, the Jenkins, AWX Operator, and AWX Applications are added back temporarily, each with the `resources-finalizer.argocd.argoproj.io` finalizer, so they adopt the existing resources. A temporary `awx-crds` Application adopts the four AWX CRDs, which the Helm chart installed without Argo CD tracking metadata. `cleanup-namespaces.yaml` lets `root-app` adopt the `jenkins` and `awx` namespaces, which were created with `CreateNamespace=true` and are not deleted with an Application. The AWX Postgres volume claim is not owned by the AWX custom resource, and its StatefulSet keeps claims when deleted, so deleting the namespace is what removes that claim.
+
+After these Applications are Synced, a follow-up change removes them in order: first `awx`, so the AWX custom resource is deleted while the operator can still clean up, then `jenkins`, `awx-operator`, and `awx-crds`, and finally the namespace manifests. Each removal lets Argo CD delete the adopted resources. The placeholder ConfigMap stays so `root-app` keeps a non-empty directory.
 
 ## Access the UI
 
