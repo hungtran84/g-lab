@@ -62,7 +62,7 @@ Earlier versions of the lab deployed Jenkins and AWX from `argocd-apps/dev`. Tho
 
 To let Argo CD remove them, the Jenkins, AWX Operator, and AWX Applications are added back temporarily, each with the `resources-finalizer.argocd.argoproj.io` finalizer, so they adopt the existing resources. A temporary `awx-crds` Application adopts the four AWX CRDs, which the Helm chart installed without Argo CD tracking metadata. `cleanup-namespaces.yaml` lets `root-app` adopt the `jenkins` and `awx` namespaces, which were created with `CreateNamespace=true` and are not deleted with an Application. The AWX Postgres volume claim is not owned by the AWX custom resource, and its StatefulSet keeps claims when deleted, so deleting the namespace is what removes that claim.
 
-After these Applications are Synced, a follow-up change removes them in order: first `awx`, so the AWX custom resource is deleted while the operator can still clean up, then `jenkins`, `awx-operator`, and `awx-crds`, and finally the namespace manifests. Each removal lets Argo CD delete the adopted resources. The placeholder ConfigMap stays so `root-app` keeps a non-empty directory.
+After these Applications were Synced, the `awx` Application and `argocd-apps/dev/awx` were removed first, so Argo CD deletes the `glab-awx` custom resource while the operator still runs. A later change removes `jenkins`, `awx-operator`, and `awx-crds`, and finally the namespace manifests, and reverts the AppProject additions. Each removal lets Argo CD delete the adopted resources. The placeholder ConfigMap stays so `root-app` keeps a non-empty directory.
 
 ## Access the UI
 
