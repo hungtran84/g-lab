@@ -1,6 +1,6 @@
 # Stage 3: enable Config Sync on the glab-dev fleet membership.
 # Config Sync reads gitops/bootstrap/dev on main and installs the minimal Argo CD
-# plus the root-app Application. Argo CD then deploys Jenkins and AWX.
+# plus the root-app Application. Argo CD then syncs argocd-apps/dev.
 
 resource "google_project_service" "anthosconfigmanagement" {
   project            = var.project_id
