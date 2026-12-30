@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: glab-api
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-api
+    app.kubernetes.io/part-of: g-lab
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: glab-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

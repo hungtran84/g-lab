@@ -10,6 +10,8 @@ spec:
   destinations:
     - namespace: argocd
       server: https://kubernetes.default.svc
+    - namespace: glab-platform
+      server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
