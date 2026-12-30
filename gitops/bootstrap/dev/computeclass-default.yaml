@@ -1,0 +1,22 @@
+# Cluster-level default ComputeClass for glab-dev (Autopilot).
+# Takes effect once the cluster enables the default ComputeClass
+# (Terraform: cluster_autoscaling.enable_default_compute_class = true).
+# Every Pod that does not select a ComputeClass then lands on e2-standard-2
+# nodes with a 40 GiB pd-balanced boot disk instead of the 100 GiB default.
+# 6 nodes x 40 GiB = 240 GiB, within the 250 GiB SSD quota of the free trial.
+# Autopilot rejects pd-standard boot disks (allowed: pd-balanced only).
+apiVersion: cloud.google.com/v1
+kind: ComputeClass
+metadata:
+  name: default
+spec:
+  description: Default class, e2-standard-2 with a 40 GiB pd-balanced boot disk.
+  nodePoolAutoCreation:
+    enabled: true
+  priorities:
+    - machineType: e2-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+  # Never fall back to the default 100 GiB pd-balanced nodes.
+  whenUnsatisfiable: DoNotScaleUp
