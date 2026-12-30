@@ -29,12 +29,13 @@ resource "google_iam_workload_identity_pool_provider" "github_apps" {
   description                        = "GitHub Actions OIDC provider scoped to glab application repositories"
 
   attribute_mapping = {
-    "google.subject"       = "assertion.sub"
-    "attribute.repository" = "assertion.repository"
-    "attribute.ref"        = "assertion.ref"
+    "google.subject"             = "assertion.sub"
+    "attribute.repository"       = "assertion.repository"
+    "attribute.repository_owner" = "assertion.repository_owner"
+    "attribute.ref"              = "assertion.ref"
   }
 
-  attribute_condition = "assertion.repository_owner == 'hungtran84' && (${join(" || ", [for r in var.app_ci_repositories : "assertion.repository == '${r}'"])})"
+  attribute_condition = "assertion.repository_owner == 'hungtran84' && (assertion.repository == 'hungtran84/glab-web' || assertion.repository == 'hungtran84/glab-api')"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
