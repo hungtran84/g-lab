@@ -15,6 +15,7 @@ nav:
   - Account Rotation & Bootstrap: account-rotation.md
   - GitOps & Argo CD: gitops.md
   - CI/CD Pipeline: cicd.md
+  - Public access to glab-web: cloudflare-tunnel.md
 
 markdown_extensions:
   - admonition
