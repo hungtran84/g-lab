@@ -2,15 +2,17 @@
 # Takes effect once the cluster enables the default ComputeClass
 # (Terraform: cluster_autoscaling.enable_default_compute_class = true).
 # Every Pod that does not select a ComputeClass then lands on e2-standard-2
-# nodes with a 10 GiB pd-balanced boot disk (temporary bridge: only ~10 GiB SSD quota is free while the old 100 GiB nodes still exist) instead of the 100 GiB default.
-# 6 nodes x 40 GiB = 240 GiB, within the 250 GiB SSD quota of the free trial.
+# nodes with a pd-balanced boot disk instead of the 100 GiB default.
+# Final size is 40 GiB: 6 nodes x 40 GiB = 240 GiB, within the 250 GiB SSD quota.
+# TEMPORARY: bootDiskSize is 10 GiB only while the old 100 GiB nodes still exist,
+# because just ~10 GiB of SSD quota is free. Set it back to 40 once they are gone.
 # Autopilot rejects pd-standard boot disks (allowed: pd-balanced only).
 apiVersion: cloud.google.com/v1
 kind: ComputeClass
 metadata:
   name: default
 spec:
-  description: Default class, e2-standard-2 with a 10 GiB pd-balanced boot disk (temporary bridge: only ~10 GiB SSD quota is free while the old 100 GiB nodes still exist).
+  description: "Default class, e2-standard-2 with a 10 GiB pd-balanced boot disk (temporary bridge while the old 100 GiB nodes still exist)."
   nodePoolAutoCreation:
     enabled: true
   priorities:
