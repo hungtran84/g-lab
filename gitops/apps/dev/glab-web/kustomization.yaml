@@ -7,4 +7,4 @@ resources:
   - cloudflared.yaml
 images:
   - name: asia-southeast1-docker.pkg.dev/glab-dev-2712/glab/glab-web
-    newTag: sha-4a49854
+    newTag: sha-ab80597

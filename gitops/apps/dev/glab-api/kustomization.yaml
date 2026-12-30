@@ -7,4 +7,4 @@ resources:
   - service.yaml
 images:
   - name: asia-southeast1-docker.pkg.dev/glab-dev-2712/glab/glab-api
-    newTag: sha-57309f2
+    newTag: sha-8858267
