@@ -74,5 +74,5 @@ metadata:
     app.kubernetes.io/part-of: g-lab
 rules:
   - apiGroups: [""]
-    resources: ["nodes"]
+    resources: ["nodes", "pods"]
     verbs: ["get", "list", "watch"]
