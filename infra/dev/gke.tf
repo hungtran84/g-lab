@@ -26,6 +26,10 @@ module "gke" {
 
   release_channel = "REGULAR"
 
+  # Use the custom ComputeClass named "default" (gitops/bootstrap/dev/computeclass-default.yaml)
+  # for every Pod that does not select a ComputeClass: e2-standard-2 nodes with 40 GiB boot disks.
+  default_compute_class_enabled = true
+
   cluster_resource_labels = {
     environment = "dev"
     managed_by  = "terraform"
