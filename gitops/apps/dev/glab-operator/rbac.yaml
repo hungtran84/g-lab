@@ -22,7 +22,7 @@ rules:
     resources: ["labsessions/status", "labsessions/finalizers"]
     verbs: ["get", "update", "patch"]
   - apiGroups: [""]
-    resources: ["namespaces"]
+    resources: ["namespaces", "nodes"]
     verbs: ["get", "list", "watch", "create", "delete"]
   - apiGroups: [""]
     resources: ["resourcequotas", "limitranges", "serviceaccounts"]
@@ -31,7 +31,7 @@ rules:
     resources: ["networkpolicies"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["rbac.authorization.k8s.io"]
-    resources: ["roles", "rolebindings"]
+    resources: ["roles", "rolebindings", "clusterrolebindings"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: [""]
     resources: ["configmaps", "secrets", "services", "endpoints", "events", "pods", "pods/attach", "pods/portforward", "pods/exec", "pods/log", "persistentvolumeclaims"]
@@ -64,3 +64,15 @@ subjects:
   - kind: ServiceAccount
     name: glab-operator
     namespace: glab-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: glab-vcluster-node-reader
+  labels:
+    app.kubernetes.io/name: glab-operator
+    app.kubernetes.io/part-of: g-lab
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
