@@ -17,7 +17,8 @@ spec:
         app.kubernetes.io/name: glab-api
         app.kubernetes.io/part-of: g-lab
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: glab-api
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -37,13 +38,17 @@ spec:
             - name: PORT
               value: "8080"
             - name: AUTH_MODE
-              value: "oidc-stub"
+              value: "dev-bypass"
+            - name: SESSION_NAMESPACE
+              value: "glab-platform"
+            - name: WEB_UPSTREAM_URL
+              value: "http://glab-web.glab-platform.svc:80"
           resources:
             requests:
               cpu: 50m
               memory: 64Mi
             limits:
-              memory: 128Mi
+              memory: 192Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
