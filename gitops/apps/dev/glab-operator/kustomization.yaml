@@ -6,4 +6,4 @@ resources:
   - deployment.yaml
 images:
   - name: asia-southeast1-docker.pkg.dev/glab-dev-2712/glab/glab-operator
-    newTag: sha-f5ec48d
+    newTag: sha-0535679
