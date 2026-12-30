@@ -22,6 +22,7 @@ resource "google_iam_workload_identity_pool" "github_apps" {
 }
 
 resource "google_iam_workload_identity_pool_provider" "github_apps" {
+  # checkov:skip=CKV_GCP_125:attribute_condition restricts assertion.repository_owner to hungtran84 and assertion.repository to the explicit allowlist (glab-web, glab-api), and SA IAM binds principalSet per repository.
   project                            = var.project_id
   workload_identity_pool_id          = google_iam_workload_identity_pool.github_apps.workload_identity_pool_id
   workload_identity_pool_provider_id = "github"
@@ -35,7 +36,7 @@ resource "google_iam_workload_identity_pool_provider" "github_apps" {
     "attribute.ref"              = "assertion.ref"
   }
 
-  attribute_condition = "assertion.repository_owner == 'hungtran84' && (assertion.repository == 'hungtran84/glab-web' || assertion.repository == 'hungtran84/glab-api')"
+  attribute_condition = "assertion.repository_owner == 'hungtran84' && assertion.repository in ['hungtran84/glab-web', 'hungtran84/glab-api']"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
