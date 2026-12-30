@@ -72,5 +72,6 @@ variable "app_ci_repositories" {
   default = [
     "hungtran84/glab-web",
     "hungtran84/glab-api",
+    "hungtran84/glab-operator",
   ]
 }
