@@ -38,6 +38,27 @@ spec:
               value: "3000"
             - name: HOSTNAME
               value: "0.0.0.0"
+            - name: AUTH_URL
+              value: "https://interact-administration-nearly-core.trycloudflare.com"
+            - name: AUTH_TRUST_HOST
+              value: "true"
+            # AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET come from the
+            # kubectl-created Secret glab-auth (values live in GCP Secret Manager).
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: glab-auth
+                  key: AUTH_SECRET
+            - name: AUTH_GOOGLE_ID
+              valueFrom:
+                secretKeyRef:
+                  name: glab-auth
+                  key: AUTH_GOOGLE_ID
+            - name: AUTH_GOOGLE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: glab-auth
+                  key: AUTH_GOOGLE_SECRET
           resources:
             requests:
               cpu: 50m

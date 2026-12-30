@@ -38,7 +38,18 @@ spec:
             - name: PORT
               value: "8080"
             - name: AUTH_MODE
-              value: "dev-bypass"
+              value: "session"
+            # Shared with glab-web; used to verify the glab_identity cookie.
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: glab-auth
+                  key: AUTH_SECRET
+            # Demo capacity: total active LabSessions, and per signed-in user.
+            - name: MAX_ACTIVE_LABS
+              value: "2"
+            - name: MAX_ACTIVE_LABS_PER_USER
+              value: "1"
             - name: SESSION_NAMESPACE
               value: "glab-platform"
             - name: WEB_UPSTREAM_URL

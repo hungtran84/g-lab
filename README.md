@@ -47,3 +47,33 @@ make kubeconfig PROJECT_ID=<dev-project-id>
 make argocd
 make plan ENV=dev PROJECT_ID=<project-id> TF_STATE_BUCKET=<bucket>
 ```
+
+## Auth secrets (Google SSO)
+
+Sign-in uses Auth.js in `glab-web` with the Google provider. `glab-web` and `glab-api` share one random `AUTH_SECRET`: `glab-web` signs the short identity cookie `glab_identity` (HS256) and `glab-api` verifies it on `/api/v1/*` and `/ws/*`.
+
+The values are stored in GCP Secret Manager in project `glab-dev-2712` and copied into one Kubernetes Secret, `glab-auth`, in namespace `glab-platform`. The Secret is created with `kubectl` and is deliberately not stored in Git:
+
+| Secret Manager secret | Kubernetes key in `glab-auth` |
+| --- | --- |
+| `glab-auth-secret` | `AUTH_SECRET` |
+| `glab-google-oauth-client-id` | `AUTH_GOOGLE_ID` |
+| `glab-google-oauth-client-secret` | `AUTH_GOOGLE_SECRET` |
+
+GitHub SSO is postponed. To add it later, store `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` the same way and add them as env vars on `glab-web`; the GitHub provider is enabled automatically when both are set.
+
+Recreate the Kubernetes Secret from Secret Manager (for example after a cluster rebuild):
+
+```bash
+P=glab-dev-2712
+kubectl --context=glab-dev -n glab-platform create secret generic glab-auth \
+  --from-literal=AUTH_SECRET="$(gcloud secrets versions access latest --secret glab-auth-secret --project $P)" \
+  --from-literal=AUTH_GOOGLE_ID="$(gcloud secrets versions access latest --secret glab-google-oauth-client-id --project $P)" \
+  --from-literal=AUTH_GOOGLE_SECRET="$(gcloud secrets versions access latest --secret glab-google-oauth-client-secret --project $P)" \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl --context=glab-dev -n glab-platform rollout restart deploy/glab-web deploy/glab-api
+```
+
+`AUTH_URL` on `glab-web` and the Google OAuth client's redirect URI (`<AUTH_URL>/api/auth/callback/google`) must match the current public URL. The quick tunnel URL changes whenever the `cloudflared` pod restarts, so update both when that happens.
+
+Lab capacity for the demo is capped by `MAX_ACTIVE_LABS` (2) and `MAX_ACTIVE_LABS_PER_USER` (1) on `glab-api`. Labs are created only when a signed-in user starts one; there is no warm pool.
