@@ -39,7 +39,7 @@ spec:
             - name: HOSTNAME
               value: "0.0.0.0"
             - name: AUTH_URL
-              value: "https://interact-administration-nearly-core.trycloudflare.com"
+              value: "https://indices-choir-biological-cookies.trycloudflare.com"
             - name: AUTH_TRUST_HOST
               value: "true"
             # AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET come from the
