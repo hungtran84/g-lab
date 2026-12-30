@@ -65,3 +65,12 @@ variable "master_cidr" {
   description = "Private /28 CIDR for the GKE control plane peering."
   type        = string
 }
+
+variable "app_ci_repositories" {
+  description = "GitHub repositories (owner/repo) allowed to push container images via Workload Identity Federation."
+  type        = list(string)
+  default = [
+    "hungtran84/glab-web",
+    "hungtran84/glab-api",
+  ]
+}
