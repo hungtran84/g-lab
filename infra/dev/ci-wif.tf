@@ -1,5 +1,5 @@
 # Workload Identity Federation and least-privilege Artifact Registry IAM for
-# application repositories (glab-web, glab-api) and GKE node image pulls.
+# application repositories (glab-web, glab-api, glab-operator) and GKE node image pulls.
 
 resource "google_project_service" "app_ci_apis" {
   for_each = toset([
@@ -16,7 +16,7 @@ resource "google_iam_workload_identity_pool" "github_apps" {
   project                   = var.project_id
   workload_identity_pool_id = "github-apps"
   display_name              = "GitHub Actions (App CI)"
-  description               = "OIDC pool for glab-web and glab-api GitHub Actions workflows"
+  description               = "OIDC pool for glab-web, glab-api, and glab-operator GitHub Actions workflows"
 
   depends_on = [google_project_service.app_ci_apis]
 }
@@ -36,7 +36,7 @@ resource "google_iam_workload_identity_pool_provider" "github_apps" {
     "attribute.ref"              = "assertion.ref"
   }
 
-  attribute_condition = "assertion.repository_owner == 'hungtran84' && assertion.repository in ['hungtran84/glab-web', 'hungtran84/glab-api']"
+  attribute_condition = "assertion.repository_owner == 'hungtran84' && assertion.repository in ['hungtran84/glab-web', 'hungtran84/glab-api', 'hungtran84/glab-operator']"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
@@ -47,7 +47,7 @@ resource "google_service_account" "app_image_pusher" {
   project      = var.project_id
   account_id   = "app-image-pusher"
   display_name = "App CI Image Pusher"
-  description  = "Least-privilege service account used by glab-web and glab-api CI to push images to Artifact Registry"
+  description  = "Least-privilege service account used by glab-web, glab-api, and glab-operator CI to push images to Artifact Registry"
 }
 
 resource "google_artifact_registry_repository_iam_member" "app_image_pusher_writer" {
