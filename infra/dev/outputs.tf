@@ -38,3 +38,13 @@ output "get_credentials_command" {
   description = "Command to fetch cluster credentials."
   value       = "gcloud container clusters get-credentials ${module.gke.name} --region ${var.region} --project ${var.project_id}"
 }
+
+output "app_ci_wif_provider" {
+  description = "Full Workload Identity Provider resource name for app CI (glab-web, glab-api)."
+  value       = google_iam_workload_identity_pool_provider.github_apps.name
+}
+
+output "app_ci_service_account" {
+  description = "Least-privilege service account email for pushing app images to Artifact Registry."
+  value       = google_service_account.app_image_pusher.email
+}
