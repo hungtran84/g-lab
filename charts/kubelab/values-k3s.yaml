@@ -1,0 +1,13 @@
+# k3s with Cilium. Example, not deployed.
+global:
+  publicURL: https://lab2.hungtran.dev
+  networkPolicy:
+    enabled: true
+  clusterConfig:
+    deniedEgressCIDRs: "10.42.0.0/16,10.43.0.0/16,169.254.169.254/32"
+    storageClass: local-path
+cloudflared:
+  quick:
+    enabled: false
+  named:
+    enabled: true

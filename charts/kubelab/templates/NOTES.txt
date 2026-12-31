@@ -1,0 +1,26 @@
+KubeLab is installed in namespace {{ .Release.Namespace }}.
+
+Public URL: {{ .Values.global.publicURL | default "(publicURL not set)" }}
+Scenario source: {{ .Values.global.scenarios.source }}{{ if eq .Values.global.scenarios.source "oci" }} ({{ .Values.global.scenarios.oci.ref }}){{ end }}
+
+{{- if .Values.global.networkPolicy.enabled }}
+
+WARNING: networkPolicy.enabled is true. The cluster CNI must enforce
+NetworkPolicy (Cilium, GKE dataplane V2, Calico, or EKS with network policy
+enabled). k3s with the default flannel CNI does not enforce NetworkPolicy.
+If the CNI does not enforce it, set networkPolicy.enabled=false.
+{{- else }}
+
+NetworkPolicy is disabled: lab namespaces are not isolated by the platform.
+{{- end }}
+{{- if and .Values.cloudflared.enabled .Values.cloudflared.quick.enabled }}
+
+Quick tunnel URL:
+  kubectl -n {{ .Release.Namespace }} logs deploy/cloudflared | grep trycloudflare
+{{- end }}
+{{- if and .Values.cloudflared.enabled .Values.cloudflared.named.enabled }}
+
+Named tunnel: make sure Secret {{ .Values.cloudflared.named.existingSecret }} exists.
+{{- end }}
+
+Required Secret: {{ .Values.global.auth.existingSecret }} with AUTH_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET.

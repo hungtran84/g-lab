@@ -1,0 +1,48 @@
+name: chart
+
+# Packages the kubelab chart and pushes it to
+#   oci://ghcr.io/hungtran84/charts/kubelab
+# Runs only on a chart version tag or when started manually.
+on:
+  push:
+    tags: ["chart-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Chart version, for example 0.1.0"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint and render
+        run: |
+          cd charts/kubelab
+          for f in values.yaml values-gke-autopilot.yaml values-k3s.yaml values-eks.yaml values-kind.yaml; do
+            helm lint . -f "$f"
+            helm template kubelab . -n glab-platform -f "$f" > /dev/null
+          done
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Package and push
+        run: |
+          version="${{ inputs.version }}"
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            version="${GITHUB_REF_NAME#chart-v}"
+          fi
+          if [[ -n "$version" ]]; then
+            helm package charts/kubelab --version "$version" --destination /tmp/chart
+          else
+            helm package charts/kubelab --destination /tmp/chart
+          fi
+          helm push /tmp/chart/kubelab-*.tgz oci://ghcr.io/hungtran84/charts

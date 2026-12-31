@@ -1,0 +1,16 @@
+{{- if eq .Values.global.scenarios.source "configmap" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.global.scenarios.configMap.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: g-lab
+data:
+  # ConfigMap keys cannot contain "/", so the fallback uses a flat layout only
+  # when the loader supports it. Prefer the OCI source.
+  {{- range $path, $_ := .Files.Glob "scenarios/**" }}
+  {{ $path | replace "/" "__" }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+{{- end }}

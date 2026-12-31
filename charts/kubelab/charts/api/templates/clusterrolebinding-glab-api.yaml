@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/name: glab-api
+    app.kubernetes.io/part-of: g-lab
+  name: glab-api
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: glab-api
+subjects:
+- kind: ServiceAccount
+  name: glab-api
+  namespace: {{ .Release.Namespace }}

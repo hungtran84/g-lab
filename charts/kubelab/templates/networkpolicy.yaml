@@ -1,0 +1,36 @@
+{{- if .Values.global.networkPolicy.enabled }}
+# Platform policies. Ingress is left open so node health checks always work.
+# Egress is limited to DNS, HTTPS (identity providers, registries, the tunnel
+# edge), the Kubernetes API and traffic inside the platform namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubelab-platform-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: g-lab
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - ports:
+        - protocol: TCP
+          port: 443
+    - ports:
+        # Cloudflare tunnel edge connections.
+        - protocol: TCP
+          port: 7844
+        - protocol: UDP
+          port: 7844
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace }}
+          podSelector: {}
+{{- end }}

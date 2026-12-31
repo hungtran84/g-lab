@@ -1,0 +1,11 @@
+# Local kind cluster. kindnet does not enforce NetworkPolicy unless a policy
+# CNI such as Cilium is installed, so policies are off by default here.
+global:
+  publicURL: http://localhost:8080
+  networkPolicy:
+    enabled: false
+  clusterConfig:
+    deniedEgressCIDRs: "10.244.0.0/16,10.96.0.0/16,169.254.169.254/32"
+    storageClass: standard
+cloudflared:
+  enabled: false

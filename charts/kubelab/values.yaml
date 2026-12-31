@@ -1,0 +1,91 @@
+# Default values for the kubelab chart. Override per cluster with a values file,
+# for example values-k3s.yaml.
+
+global:
+  # Public URL users open. Used as AUTH_URL of the web frontend.
+  publicURL: ""
+
+  # Secret that holds AUTH_SECRET, AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.
+  # Create it out of band; the chart never stores secret values.
+  auth:
+    existingSecret: glab-auth
+
+  imagePullSecrets: []
+
+  # Lab catalog source.
+  #   oci:       OCI artifact pulled anonymously with oras-go, cached in an emptyDir.
+  #   configmap: ConfigMap mounted as a directory (air-gapped fallback).
+  #   embedded:  scenarios compiled into the api and operator images.
+  #   git:       reserved for development, not implemented yet.
+  scenarios:
+    source: oci
+    oci:
+      ref: ghcr.io/hungtran84/kubelab-scenarios:v0.1.0
+    configMap:
+      name: kubelab-scenarios
+
+  # NetworkPolicy toggle. When true, the operator creates the lab isolation
+  # policy in every lab namespace and the chart creates platform policies.
+  # The cluster CNI must enforce NetworkPolicy (Cilium, GKE dataplane V2,
+  # Calico). Flannel does not.
+  networkPolicy:
+    enabled: true
+
+  # Cluster-specific operator settings (ConfigMap cluster-config).
+  clusterConfig:
+    dnsServerIPs: ""
+    deniedEgressCIDRs: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
+    storageClass: ""
+    nodeSelector: ""
+    runtimeClass: ""
+    vclusterImage: ""
+    k8sDistroImage: ""
+    labShellImage: ""
+    imageRegistry: ""
+
+# Optional CRD rendered from templates (for upgrades with helm upgrade).
+# By default the CRD in crds/ is installed by helm install.
+crd:
+  template: false
+
+web:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/hungtran84/glab-web
+    tag: sha-cf73095
+    pullPolicy: IfNotPresent
+
+api:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/hungtran84/glab-api
+    tag: sha-328ac5c
+    pullPolicy: IfNotPresent
+  maxActiveLabs: 2
+  maxActiveLabsPerUser: 1
+
+operator:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/hungtran84/glab-operator
+    tag: sha-870f02b
+    pullPolicy: IfNotPresent
+
+cloudflared:
+  enabled: true
+  image:
+    repository: cloudflare/cloudflared
+    tag: "2026.12.2"
+    pullPolicy: IfNotPresent
+  # Quick tunnel: random trycloudflare.com URL, for testing.
+  quick:
+    enabled: true
+  # Named tunnel: stable hostname such as lab1.hungtran.dev. Needs the Secret
+  # cloudflared-token (key token). Off until the token exists.
+  named:
+    enabled: false
+    replicaCount: 2
+    existingSecret: cloudflared-token

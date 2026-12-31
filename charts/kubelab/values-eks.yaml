@@ -1,0 +1,13 @@
+# EKS with network policy enabled. Example, not deployed.
+global:
+  publicURL: https://lab3.hungtran.dev
+  networkPolicy:
+    enabled: true
+  clusterConfig:
+    deniedEgressCIDRs: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.169.254/32"
+    storageClass: gp3
+cloudflared:
+  quick:
+    enabled: false
+  named:
+    enabled: true

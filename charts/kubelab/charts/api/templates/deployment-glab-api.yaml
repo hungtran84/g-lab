@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: glab-api
+    app.kubernetes.io/part-of: g-lab
+  name: glab-api
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: glab-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: glab-api
+        app.kubernetes.io/part-of: g-lab
+      annotations:
+        checksum/scenarios: {{ toYaml .Values.global.scenarios | sha256sum }}
+    spec:
+      automountServiceAccountToken: true
+      serviceAccountName: glab-api
+      {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
+      containers:
+      - env:
+        - name: PORT
+          value: "8080"
+        - name: AUTH_MODE
+          value: session
+        - name: AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: AUTH_SECRET
+              name: {{ .Values.global.auth.existingSecret }}
+        - name: MAX_ACTIVE_LABS
+          value: {{ .Values.maxActiveLabs | quote }}
+        - name: MAX_ACTIVE_LABS_PER_USER
+          value: {{ .Values.maxActiveLabsPerUser | quote }}
+        - name: SESSION_NAMESPACE
+          value: {{ .Release.Namespace }}
+        - name: WEB_UPSTREAM_URL
+          value: {{ printf "http://glab-web.%s.svc:80" .Release.Namespace }}
+        {{- include "kubelab.scenarioEnv" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 15
+        name: glab-api
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        resources:
+          limits:
+            ephemeral-storage: 128Mi
+            memory: 192Mi
+          requests:
+            cpu: 50m
+            ephemeral-storage: 64Mi
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+          {{- include "kubelab.scenarioMounts" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - name: tmp
+        emptyDir: {}
+        {{- include "kubelab.scenarioVolumes" (dict "Values" .Values.global "Files" .Files) | nindent 6 }}

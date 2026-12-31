@@ -1,0 +1,16 @@
+# lab1: current GKE Autopilot cluster.
+global:
+  publicURL: https://indices-choir-biological-cookies.trycloudflare.com
+  scenarios:
+    source: oci
+    oci:
+      ref: ghcr.io/hungtran84/kubelab-scenarios:v0.1.0
+  networkPolicy:
+    enabled: true
+  clusterConfig:
+    deniedEgressCIDRs: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
+cloudflared:
+  quick:
+    enabled: true
+  named:
+    enabled: false

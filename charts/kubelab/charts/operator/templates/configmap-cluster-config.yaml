@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/name: glab-operator
+    app.kubernetes.io/part-of: g-lab
+  name: cluster-config
+  namespace: {{ .Release.Namespace }}
+data:
+  PLATFORM_NAMESPACE: {{ .Release.Namespace | quote }}
+  DNS_SERVER_IPS: {{ .Values.global.clusterConfig.dnsServerIPs | quote }}
+  DENIED_EGRESS_CIDRS: {{ .Values.global.clusterConfig.deniedEgressCIDRs | quote }}
+  STORAGE_CLASS: {{ .Values.global.clusterConfig.storageClass | quote }}
+  NODE_SELECTOR: {{ .Values.global.clusterConfig.nodeSelector | quote }}
+  RUNTIME_CLASS: {{ .Values.global.clusterConfig.runtimeClass | quote }}
+  VCLUSTER_IMAGE: {{ .Values.global.clusterConfig.vclusterImage | quote }}
+  K8S_DISTRO_IMAGE: {{ .Values.global.clusterConfig.k8sDistroImage | quote }}
+  LAB_SHELL_IMAGE: {{ .Values.global.clusterConfig.labShellImage | quote }}
+  IMAGE_REGISTRY: {{ .Values.global.clusterConfig.imageRegistry | quote }}
+  NETWORK_POLICY_ENABLED: {{ .Values.global.networkPolicy.enabled | quote }}
