@@ -1,6 +1,10 @@
 # lab1: current GKE Autopilot cluster.
 global:
   publicURL: https://lab1.hungtran.dev
+  # Trial: run the platform Pods (web, api, operator, cloudflared) on Arm nodes
+  # through the built-in autopilot-arm ComputeClass. Remove this line to go
+  # back to the cluster default ComputeClass (amd64).
+  platformComputeClass: autopilot-arm
   scenarios:
     source: oci
     oci:
@@ -25,7 +29,3 @@ cloudflared:
     enabled: true
   named:
     enabled: true
-  # Trial: run the platform Pods (web, api, operator, cloudflared) on Arm nodes
-  # through the built-in autopilot-arm ComputeClass. Remove this line to go
-  # back to the cluster default ComputeClass (amd64).
-  platformComputeClass: autopilot-arm
