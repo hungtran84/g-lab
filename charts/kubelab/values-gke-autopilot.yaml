@@ -9,6 +9,9 @@ global:
     enabled: true
   clusterConfig:
     deniedEgressCIDRs: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
+  # lab1 keeps running without a SQL database until an external database is chosen.
+  database:
+    mode: sqlite
   turnstile:
     enabled: true
     siteKey: "0x4AAAAAAHKpvf1u_PMrdjZK"

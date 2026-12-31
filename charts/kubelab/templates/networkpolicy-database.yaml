@@ -1,0 +1,57 @@
+{{- $db := .Values.global.database | default dict }}
+{{- if and .Values.global.networkPolicy.enabled (eq (include "kubelab.dbMode" .) "external") }}
+---
+# External Postgres (Neon, Supabase, Cloud SQL): allow the API to reach TCP 5432
+# on public addresses. Private ranges and the metadata server stay blocked.
+# Lab namespaces are not affected by this policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubelab-api-database-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: g-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: glab-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 5432
+    {{- if (($db.external | default dict).cloudsqlProxy | default dict).enabled }}
+    # Cloud SQL Auth Proxy connects to the instance on TCP 3307.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 3307
+    {{- end }}
+    {{- with ($db.external | default dict).extraEgressCIDRs }}
+    # Explicitly allowed private database addresses, for example Cloud SQL private IP.
+    - to:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 5432
+    {{- end }}
+{{- end }}

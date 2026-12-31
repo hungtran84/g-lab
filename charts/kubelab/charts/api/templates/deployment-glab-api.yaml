@@ -19,6 +19,7 @@ spec:
       annotations:
         checksum/scenarios: {{ toYaml .Values.global.scenarios | sha256sum }}
         checksum/turnstile: {{ toYaml (.Values.global.turnstile | default dict) | sha256sum }}
+        checksum/database: {{ toYaml (.Values.global.database | default dict) | sha256sum }}
     spec:
       automountServiceAccountToken: true
       serviceAccountName: glab-api
@@ -42,6 +43,7 @@ spec:
           value: {{ .Release.Namespace }}
         - name: WEB_UPSTREAM_URL
           value: {{ printf "http://glab-web.%s.svc:80" .Release.Namespace }}
+        {{- include "kubelab.databaseEnv" . | nindent 8 }}
         {{- $ts := .Values.global.turnstile | default dict }}
         - name: TURNSTILE_ENABLED
           value: {{ $ts.enabled | default false | quote }}
@@ -94,6 +96,45 @@ spec:
         - name: tmp
           mountPath: /tmp
           {{- include "kubelab.scenarioMounts" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}
+      {{- $db := .Values.global.database | default dict }}
+      {{- $proxy := ($db.external | default dict).cloudsqlProxy | default dict }}
+      {{- if and (eq (include "kubelab.dbMode" .) "external") $proxy.enabled }}
+      initContainers:
+      - name: cloud-sql-proxy
+        image: {{ $proxy.image | default "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.2" }}
+        restartPolicy: Always
+        args:
+          - --structured-logs
+          - --health-check
+          - --http-address=0.0.0.0
+          - --http-port=9801
+          - --port=5432
+          {{- if $proxy.privateIP }}
+          - --private-ip
+          {{- end }}
+          - {{ required "global.database.external.cloudsqlProxy.instanceConnectionName is required" $proxy.instanceConnectionName | quote }}
+        startupProbe:
+          httpGet:
+            path: /startup
+            port: 9801
+          periodSeconds: 2
+          failureThreshold: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      {{- end }}
       securityContext:
         fsGroup: 65532
         runAsGroup: 65532

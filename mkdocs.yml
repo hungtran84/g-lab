@@ -16,6 +16,7 @@ nav:
   - GitOps & Argo CD: gitops.md
   - CI/CD Pipeline: cicd.md
   - Public access to glab-web: cloudflare-tunnel.md
+  - Database: database.md
 
 markdown_extensions:
   - admonition

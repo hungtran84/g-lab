@@ -7,6 +7,57 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- api v0.4.0 (`49f6465`, digest `sha256:8bfa48724ad7242c86047156e2228b5ce895d2c27bdbf2f60905a757c887575a`):
+  optional database connection selected by `DB_DRIVER=none|sqlite|postgres`
+  (default `none`) and `DATABASE_URL`. Postgres uses pgx; `sslmode` in the URL is
+  respected, and `DB_SIMPLE_PROTOCOL=true` switches to the simple query protocol
+  so the API works through transaction poolers such as PgBouncer and the Neon
+  pooled endpoint. Pool limits: 10 open, 2 idle, 30 minute max lifetime,
+  5 minute max idle time. SQLite uses the pure-Go `modernc.org/sqlite` driver.
+- Migrations run automatically at startup for both drivers, are idempotent and
+  recorded in `schema_migrations`. On Postgres they run in one transaction with
+  `pg_advisory_xact_lock`. The first migration creates `platform_metadata`.
+- `GET /healthz` reports `dbDriver` (`none`, `sqlite` or `postgres`) and `dbStatus`
+  (`disabled`, `ok` or `error`), without credentials.
+- Chart `global.database.mode`:
+  - `sqlite` (default): no database environment variables, same behaviour as before.
+  - `external`: `DATABASE_URL` from an existing Secret (`existingSecret.name`,
+    `existingSecret.key`), `simpleProtocol`, optional Cloud SQL Auth Proxy native
+    sidecar (`cloudsqlProxy.enabled`, `instanceConnectionName`, `privateIP`) with
+    Workload Identity annotations on the `glab-api` ServiceAccount. The sidecar is
+    non-root.
+  - `bundled`: single-replica Postgres StatefulSet, non-root (UID 999), PVC with
+    configurable `storageClass` and `size`, password from an existing Secret. With
+    `bundled.type: cnpg` the chart renders a CloudNativePG `Cluster` when the
+    CloudNativePG CRD is installed.
+  - With NetworkPolicy enabled and mode `external`, a policy allows the API Pod
+    to reach TCP 5432 (and TCP 3307 when the Cloud SQL proxy is enabled) on
+    public addresses, excluding 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and
+    169.254.169.254. `external.extraEgressCIDRs` allows specific private database
+    addresses. Lab namespaces are unchanged.
+- api Pods get a `checksum/database` annotation so database setting changes roll them.
+- New documentation: `docs/database.md`.
+
+### Notes
+
+- glab-api did not use SQLite before this release: lab sessions are stored as
+  `LabSession` custom resources. The new database layer is not used by any
+  feature yet.
+- lab1 keeps `global.database.mode: sqlite`, so its behaviour is unchanged.
+
+### Unchanged
+
+- web v0.3.0, operator v0.2.2 and scenarios v0.2.0.
+
+### Upgrade and rollback
+
+Upgrade with chart 0.4.0. Roll back to chart 0.3.0, or to the pure Kubernetes
+baseline with chart 0.1.1 or Argo CD `targetRevision: kubelab-v0.1.0`.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

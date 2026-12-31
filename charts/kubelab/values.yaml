@@ -43,6 +43,54 @@ global:
     hostnames: ""
     action: start_lab
 
+  # Optional relational database for glab-api.
+  # Lab sessions are stored as LabSession custom resources, so sqlite mode
+  # (the default) runs the API without any database connection.
+  #   sqlite:   no database configured (current behaviour).
+  #   external: Postgres outside the cluster (Neon, Supabase, Cloud SQL).
+  #             DATABASE_URL is read from an existing Secret.
+  #   bundled:  single-replica Postgres StatefulSet in the platform namespace,
+  #             or a CloudNativePG Cluster when bundled.type=cnpg.
+  database:
+    mode: sqlite
+    external:
+      existingSecret:
+        name: kubelab-database
+        key: DATABASE_URL
+      # Use the simple query protocol (no prepared statements). Enable it for
+      # transaction poolers such as PgBouncer or Neon's pooled endpoint.
+      simpleProtocol: false
+      # Extra private CIDRs allowed on TCP 5432 when NetworkPolicy is enabled,
+      # for example a Cloud SQL private IP.
+      extraEgressCIDRs: []
+      cloudsqlProxy:
+        enabled: false
+        instanceConnectionName: ""
+        privateIP: false
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.18.2
+        # For Workload Identity, for example:
+        #   iam.gke.io/gcp-service-account: kubelab-sql@PROJECT.iam.gserviceaccount.com
+        serviceAccountAnnotations: {}
+    bundled:
+      type: postgres
+      name: kubelab-db
+      image: postgres:16
+      size: 2Gi
+      storageClass: ""
+      instances: 1
+      auth:
+        existingSecret: kubelab-db
+        secretKeys:
+          password: password
+        username: kubelab
+        database: kubelab
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+
   # NetworkPolicy toggle. When true, the operator creates the lab isolation
   # policy in every lab namespace and the chart creates platform policies.
   # The cluster CNI must enforce NetworkPolicy (Cilium, GKE dataplane V2,
@@ -95,8 +143,8 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.3.0
-    digest: sha256:c94fd449338943a00498dcf47ae12f6b618c9394dd08722dc5148f9dd3a2d8b1
+    tag: v0.4.0
+    digest: sha256:8bfa48724ad7242c86047156e2228b5ce895d2c27bdbf2f60905a757c887575a
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1
