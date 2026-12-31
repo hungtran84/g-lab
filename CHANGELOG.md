@@ -7,6 +7,13 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- `global.auth.devLogin` (default `false`) in `charts/kubelab/values.yaml`. When `true`, sets `AUTH_DEV_LOGIN=true` on `glab-web`. Default rendering when `false` adds no environment variables.
+- web v0.5.0 (`3fc39c3`, digest `sha256:54550d88abd8ae0e7ed05f4dcba706dcc64f3443372eb9598ae045bfad242f40`): opt-in local dev login (Credentials provider `dev`, email + optional name, no password) enabled only when `AUTH_DEV_LOGIN=true` and `AUTH_URL` host is `localhost` or `127.0.0.1`. Logs a warning and stays disabled on non-localhost URLs.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

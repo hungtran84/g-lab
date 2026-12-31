@@ -47,6 +47,10 @@ spec:
             secretKeyRef:
               key: AUTH_GOOGLE_SECRET
               name: {{ .Values.global.auth.existingSecret }}
+        {{- if ((.Values.global).auth).devLogin }}
+        - name: AUTH_DEV_LOGIN
+          value: "true"
+        {{- end }}
         {{- $ts := .Values.global.turnstile | default dict }}
         - name: TURNSTILE_ENABLED
           value: {{ $ts.enabled | default false | quote }}

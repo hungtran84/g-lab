@@ -23,6 +23,9 @@ global:
   # Create it out of band; the chart never stores secret values.
   auth:
     existingSecret: glab-auth
+    # Opt-in local dev login (email-only Credentials provider, no password).
+    # Only takes effect when global.publicURL is localhost or 127.0.0.1.
+    devLogin: false
 
   imagePullSecrets: []
 
@@ -148,8 +151,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.4.0
-    digest: sha256:4c5a741aa682b54ea47800ca23e1706ebc88b7f7f0231c5f93f89c78537b4581
+    tag: v0.5.0
+    digest: sha256:54550d88abd8ae0e7ed05f4dcba706dcc64f3443372eb9598ae045bfad242f40
     pullPolicy: IfNotPresent
 
 api:
