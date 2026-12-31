@@ -74,3 +74,15 @@ resource "google_service_account_iam_member" "tempo_workload_identity" {
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[observability/tempo]"
 }
+
+resource "google_storage_bucket_iam_member" "loki_bucket_reader" {
+  bucket = google_storage_bucket.loki.name
+  role   = "roles/storage.legacyBucketReader"
+  member = "serviceAccount:${google_service_account.loki.email}"
+}
+
+resource "google_storage_bucket_iam_member" "tempo_bucket_reader" {
+  bucket = google_storage_bucket.tempo.name
+  role   = "roles/storage.legacyBucketReader"
+  member = "serviceAccount:${google_service_account.tempo.email}"
+}
