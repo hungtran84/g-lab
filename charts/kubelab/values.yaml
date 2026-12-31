@@ -5,6 +5,12 @@ global:
   # Public URL users open. Used as AUTH_URL of the web frontend.
   publicURL: ""
 
+  # Optional GKE ComputeClass for the platform Pods (web, api, operator,
+  # cloudflared), for example "autopilot-arm". Empty (default) adds no
+  # nodeSelector, so Pods use the cluster default ComputeClass.
+  # Lab workloads are not affected.
+  platformComputeClass: ""
+
   # Secret that holds AUTH_SECRET, AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.
   # Create it out of band; the chart never stores secret values.
   auth:
@@ -116,7 +122,7 @@ global:
   environments:
     linuxContainer:
       enabled: true
-      image: ghcr.io/hungtran84/kubelab-linux:v0.2.0@sha256:ca00e7d0a3c9a5796c68b216e832ca046766ffbef56696cb4ce372722ec4b60e
+      image: ghcr.io/hungtran84/kubelab-linux:v0.2.1@sha256:c70b5e42bd13ac32df8a64e37ec30ea7e798eb2b3e2619841e28914be8235a84
       runtimeClassName: ""
     database:
       enabled: true
@@ -134,8 +140,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.3.0
-    digest: sha256:3f131a5c8103ef15bb016284bcf08dfc293e6c69764ae37c278f742ac204eacd
+    tag: v0.3.1
+    digest: sha256:1e82eb5645bd542373faf603bb49c773042fb670e0d71bc19223c22e9d9a909b
     pullPolicy: IfNotPresent
 
 api:
@@ -143,8 +149,8 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.4.0
-    digest: sha256:8bfa48724ad7242c86047156e2228b5ce895d2c27bdbf2f60905a757c887575a
+    tag: v0.4.1
+    digest: sha256:fb82394a6251f189c562ef4afdff84db68a1236fee7cb26844540795b98f5a6f
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1
@@ -154,8 +160,8 @@ operator:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-operator
-    tag: v0.2.2
-    digest: sha256:cd8eb076ff6d34a44f1e251bdd738ea789c7fa851d9391a1acb31e4c46463567
+    tag: v0.2.3
+    digest: sha256:6feddd2e4b649b2735356bc9f536825fcd2b3324e025bf6c2d820bb2357d765d
     pullPolicy: IfNotPresent
 
 cloudflared:

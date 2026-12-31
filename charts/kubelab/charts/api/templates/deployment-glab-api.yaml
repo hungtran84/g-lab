@@ -21,6 +21,7 @@ spec:
         checksum/turnstile: {{ toYaml (.Values.global.turnstile | default dict) | sha256sum }}
         checksum/database: {{ toYaml (.Values.global.database | default dict) | sha256sum }}
     spec:
+    {{- include "kubelab.platformNodeSelector" . | nindent 6 }}
       automountServiceAccountToken: true
       serviceAccountName: glab-api
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}

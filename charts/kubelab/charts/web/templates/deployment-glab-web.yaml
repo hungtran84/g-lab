@@ -19,6 +19,7 @@ spec:
       annotations:
         checksum/turnstile: {{ toYaml (.Values.global.turnstile | default dict) | sha256sum }}
     spec:
+    {{- include "kubelab.platformNodeSelector" . | nindent 6 }}
       automountServiceAccountToken: false
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
       containers:

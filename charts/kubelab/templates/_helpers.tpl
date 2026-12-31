@@ -47,3 +47,14 @@ imagePullSecrets:
   {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end }}
+
+{{/* Optional nodeSelector that places platform Pods (web, api, operator,
+cloudflared) on a GKE ComputeClass, for example autopilot-arm.
+Empty (default) renders nothing, so other clusters keep their default placement.
+Lab workloads are created by the operator and are not affected. */}}
+{{- define "kubelab.platformNodeSelector" -}}
+{{- with ((.Values.global).platformComputeClass) }}
+nodeSelector:
+  cloud.google.com/compute-class: {{ . | quote }}
+{{- end }}
+{{- end }}

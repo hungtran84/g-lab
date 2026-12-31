@@ -20,6 +20,7 @@ spec:
         checksum/cluster-config: {{ include (print $.Template.BasePath "/configmap-cluster-config.yaml") . | sha256sum }}
         checksum/scenarios: {{ toYaml .Values.global.scenarios | sha256sum }}
     spec:
+    {{- include "kubelab.platformNodeSelector" . | nindent 6 }}
       serviceAccountName: glab-operator
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
       containers:
