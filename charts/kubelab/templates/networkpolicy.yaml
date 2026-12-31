@@ -22,6 +22,9 @@ spec:
     - ports:
         - protocol: TCP
           port: 443
+        # vCluster API of each lab listens on 8443 (service port 443).
+        - protocol: TCP
+          port: 8443
     - ports:
         # Cloudflare tunnel edge connections.
         - protocol: TCP
