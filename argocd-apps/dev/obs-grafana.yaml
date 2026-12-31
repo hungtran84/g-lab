@@ -50,6 +50,22 @@ spec:
           analytics:
             reporting_enabled: false
             check_for_updates: false
+          users:
+            allow_sign_up: false
+          auth.anonymous:
+            enabled: false
+          auth.jwt:
+            enabled: true
+            header_name: Cf-Access-Jwt-Assertion
+            email_claim: email
+            username_claim: email
+            jwk_set_url: https://hungtran-dev.cloudflareaccess.com/cdn-cgi/access/certs
+            cache_ttl: 60m
+            expect_claims: '{"iss": "https://hungtran-dev.cloudflareaccess.com", "aud": ["5e4ca5bd1024f1b4f2823fae39584d2b099ed761b59f34f4ceb39d4e44d7d8d2"]}'
+            auto_sign_up: true
+            role_attribute_path: email == 'hungtran177@gmail.com' && 'GrafanaAdmin' || ''
+            allow_assign_grafana_admin: true
+            role_attribute_strict: true
         datasources:
           datasources.yaml:
             apiVersion: 1

@@ -7,6 +7,11 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [Unreleased]
+
+### Changed
+- Grafana (obs-grafana): enabled Cloudflare Access JWT SSO ([auth.jwt] on Cf-Access-Jwt-Assertion) verified against hungtran-dev.cloudflareaccess.com JWKS, issuer, and Grafana (lab1) AUD; strictly maps only hungtran177@gmail.com to GrafanaAdmin (role_attribute_strict=true), disables public sign-up and anonymous access, and keeps the built-in admin Secret as break-glass while preserving mcp-grafana Service Account token auth.
+
 ## [kubelab-v0.11.0] - 2026-12-31
 
 ### Added
