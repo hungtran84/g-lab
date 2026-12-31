@@ -85,3 +85,35 @@ All platform pods run as UID/GID 65532, non-root, with RuntimeDefault seccomp,
 no privilege escalation, all capabilities dropped and a read-only root
 filesystem. Writable paths are emptyDir volumes. The platform namespace
 enforces Pod Security restricted.
+
+## Rollback
+
+Chart `0.1.0` and `0.1.1` are the Kubernetes-only baseline. `0.1.1`
+pins the same images and scenarios by digest.
+
+With Helm:
+
+```bash
+helm history kubelab -n glab-platform
+helm upgrade kubelab oci://ghcr.io/hungtran84/charts/kubelab \
+  --version 0.1.1 -n glab-platform -f values-gke-autopilot.yaml
+# or, if the release was installed with Helm and a previous revision is known:
+helm rollback kubelab <revision> -n glab-platform
+```
+
+With Argo CD (lab1), point the `kubelab` Application at the baseline tag
+instead of `main`:
+
+```bash
+kubectl --context=glab-dev -n argocd patch application kubelab --type=merge \
+  -p '{"spec":{"source":{"targetRevision":"kubelab-v0.1.0"}}}'
+```
+
+Or commit `targetRevision: kubelab-v0.1.0` in
+`argocd-apps/dev/kubelab.yaml`. Note that `kubelab-v0.1.0` contains chart
+0.1.0, which references the `sha-*` image tags of the same digests as
+`v0.1.0`. To return to normal operation set `targetRevision` back to
+`main`.
+
+Do not delete and recreate Argo CD Applications: that removes and recreates
+the cloudflared pod and changes the quick tunnel URL.

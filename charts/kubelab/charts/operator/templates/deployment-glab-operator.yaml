@@ -23,7 +23,7 @@ spec:
       serviceAccountName: glab-operator
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
       containers:
-      - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+      - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         env:
         {{- include "kubelab.scenarioEnv" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}

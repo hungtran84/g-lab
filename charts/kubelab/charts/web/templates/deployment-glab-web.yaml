@@ -44,7 +44,7 @@ spec:
             secretKeyRef:
               key: AUTH_GOOGLE_SECRET
               name: {{ .Values.global.auth.existingSecret }}
-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         livenessProbe:
           httpGet:

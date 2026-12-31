@@ -42,7 +42,7 @@ spec:
         - name: WEB_UPSTREAM_URL
           value: {{ printf "http://glab-web.%s.svc:80" .Release.Namespace }}
         {{- include "kubelab.scenarioEnv" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}
-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         livenessProbe:
           httpGet:
