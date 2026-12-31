@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-tempo
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: lab-dev
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: tempo
+    targetRevision: 1.24.4
+    helm:
+      releaseName: tempo
+      valuesObject:
+        replicas: 1
+        serviceAccount:
+          create: true
+          name: tempo
+          annotations:
+            iam.gke.io/gcp-service-account: kubelab-tempo@glab-dev-2712.iam.gserviceaccount.com
+        nodeSelector:
+          cloud.google.com/compute-class: platform
+        tempo:
+          retention: 336h
+          memBallastSizeMbs: 128
+          reportingEnabled: false
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          storage:
+            trace:
+              backend: gcs
+              gcs:
+                bucket_name: glab-dev-2712-tempo
+              wal:
+                path: /var/tempo/wal
+        persistence:
+          enabled: true
+          size: 2Gi
+          storageClassName: standard-rwo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

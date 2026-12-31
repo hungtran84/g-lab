@@ -7,10 +7,15 @@ spec:
   description: Dev lab applications deployed by Argo CD.
   sourceRepos:
     - https://github.com/hungtran84/g-lab.git
+    - https://open-telemetry.github.io/opentelemetry-helm-charts
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
   destinations:
     - namespace: argocd
       server: https://kubernetes.default.svc
     - namespace: glab-platform
+      server: https://kubernetes.default.svc
+    - namespace: observability
       server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: rbac.authorization.k8s.io

@@ -1,0 +1,246 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-grafana
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: lab-dev
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: grafana
+    targetRevision: 10.5.15
+    helm:
+      releaseName: grafana
+      valuesObject:
+        fullnameOverride: grafana
+        replicas: 1
+        nodeSelector:
+          cloud.google.com/compute-class: platform
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 472
+          runAsGroup: 472
+          fsGroup: 472
+          seccompProfile:
+            type: RuntimeDefault
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+        admin:
+          existingSecret: grafana-admin
+          userKey: admin-user
+          passwordKey: admin-password
+        persistence:
+          enabled: true
+          size: 2Gi
+          storageClassName: standard-rwo
+        grafana.ini:
+          server:
+            root_url: https://grafana.hungtran.dev
+          analytics:
+            reporting_enabled: false
+            check_for_updates: false
+        datasources:
+          datasources.yaml:
+            apiVersion: 1
+            datasources:
+              - name: Prometheus
+                uid: prometheus
+                type: prometheus
+                access: proxy
+                url: http://prometheus-server.observability.svc.cluster.local:80
+                isDefault: true
+                jsonData:
+                  httpMethod: POST
+                  exemplarTraceIdDestinations:
+                    - name: trace_id
+                      datasourceUid: tempo
+              - name: Loki
+                uid: loki
+                type: loki
+                access: proxy
+                url: http://loki.observability.svc.cluster.local:3100
+                jsonData:
+                  derivedFields:
+                    - name: TraceID
+                      datasourceUid: tempo
+                      matcherRegex: '"trace_id":"([0-9a-f]+)"'
+                      url: '$${__value.raw}'
+                    - name: TraceID_Structured
+                      datasourceUid: tempo
+                      matcherType: label
+                      matcherRegex: trace_id
+                      url: '$${__value.raw}'
+              - name: Tempo
+                uid: tempo
+                type: tempo
+                access: proxy
+                url: http://tempo.observability.svc.cluster.local:3200
+                jsonData:
+                  tracesToLogsV2:
+                    datasourceUid: loki
+                    spanStartTimeShift: -5m
+                    spanEndTimeShift: 5m
+                    filterByTraceID: true
+                    filterBySpanID: false
+                    customQuery: true
+                    query: '{service_name=~".+"} | trace_id="$${__trace.traceId}"'
+                  tracesToMetrics:
+                    datasourceUid: prometheus
+                  serviceMap:
+                    datasourceUid: prometheus
+                  nodeGraph:
+                    enabled: true
+        dashboardProviders:
+          dashboardproviders.yaml:
+            apiVersion: 1
+            providers:
+              - name: kubelab
+                orgId: 1
+                folder: KubeLab
+                type: file
+                disableDeletion: false
+                editable: true
+                options:
+                  path: /var/lib/grafana/dashboards/kubelab
+        dashboards:
+          kubelab:
+            kubelab-platform:
+              json: |
+                {
+                  "uid": "kubelab-platform",
+                  "title": "KubeLab Platform",
+                  "tags": ["kubelab", "platform"],
+                  "timezone": "browser",
+                  "schemaVersion": 39,
+                  "refresh": "30s",
+                  "time": { "from": "now-1h", "to": "now" },
+                  "panels": [
+                    {
+                      "id": 1,
+                      "type": "timeseries",
+                      "title": "API Request Rate (req/s)",
+                      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "sum by (http_response_status_code) (rate(http_server_request_duration_seconds_count{service_name="glab-api"}[5m]))", "legendFormat": "{{http_response_status_code}}" }]
+                    },
+                    {
+                      "id": 2,
+                      "type": "timeseries",
+                      "title": "API Request Latency p95 (s)",
+                      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{service_name="glab-api"}[5m])))", "legendFormat": "{{http_route}}" }]
+                    },
+                    {
+                      "id": 3,
+                      "type": "timeseries",
+                      "title": "API 5xx Error Rate",
+                      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "sum(rate(http_server_request_duration_seconds_count{service_name="glab-api",http_response_status_code=~"5.."}[5m]))", "legendFormat": "5xx/s" }]
+                    },
+                    {
+                      "id": 4,
+                      "type": "timeseries",
+                      "title": "Lab Starts by Result",
+                      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "sum by (result) (increase(kubelab_lab_start_total[15m]))", "legendFormat": "{{result}}" }]
+                    },
+                    {
+                      "id": 5,
+                      "type": "stat",
+                      "title": "Active Labs",
+                      "gridPos": { "x": 8, "y": 8, "w": 4, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "sum(kubelab_active_labs)", "legendFormat": "Active" }]
+                    },
+                    {
+                      "id": 6,
+                      "type": "timeseries",
+                      "title": "Coins Debited & Refunded (15m)",
+                      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [
+                        { "expr": "sum(increase(kubelab_coins_debited_total[15m]))", "legendFormat": "Debited" },
+                        { "expr": "sum(increase(kubelab_coins_refunded_total[15m]))", "legendFormat": "Refunded" }
+                      ]
+                    },
+                    {
+                      "id": 7,
+                      "type": "timeseries",
+                      "title": "LabSession Ready Duration p50 / p95 (s)",
+                      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [
+                        { "expr": "histogram_quantile(0.50, sum by (le) (rate(kubelab_lab_ready_seconds_bucket[30m])))", "legendFormat": "p50" },
+                        { "expr": "histogram_quantile(0.95, sum by (le) (rate(kubelab_lab_ready_seconds_bucket[30m])))", "legendFormat": "p95" }
+                      ]
+                    },
+                    {
+                      "id": 8,
+                      "type": "timeseries",
+                      "title": "Interrupted Labs (1h)",
+                      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+                      "datasource": { "type": "prometheus", "uid": "prometheus" },
+                      "targets": [{ "expr": "sum by (scenario_id) (increase(kubelab_lab_interrupted_total[1h]))", "legendFormat": "{{scenario_id}}" }]
+                    }
+                  ]
+                }
+            kubelab-troubleshooting:
+              json: |
+                {
+                  "uid": "kubelab-troubleshooting",
+                  "title": "KubeLab Troubleshooting",
+                  "tags": ["kubelab", "troubleshooting"],
+                  "timezone": "browser",
+                  "schemaVersion": 39,
+                  "refresh": "30s",
+                  "time": { "from": "now-1h", "to": "now" },
+                  "templating": {
+                    "list": [
+                      { "name": "user_id", "type": "textbox", "label": "user_id", "current": { "value": "", "text": "" } },
+                      { "name": "lab_run_id", "type": "textbox", "label": "lab_run_id", "current": { "value": "", "text": "" } },
+                      { "name": "labsession", "type": "textbox", "label": "labsession", "current": { "value": "", "text": "" } }
+                    ]
+                  },
+                  "panels": [
+                    {
+                      "id": 1,
+                      "type": "logs",
+                      "title": "Filtered Logs (glab-api & glab-operator)",
+                      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 12 },
+                      "datasource": { "type": "loki", "uid": "loki" },
+                      "options": { "showTime": true, "wrapLogMessage": true, "enableLogDetails": true },
+                      "targets": [{ "expr": "{service_name=~"glab-api|glab-operator|glab-web"} |= "$user_id" |= "$lab_run_id" |= "$labsession"" }]
+                    },
+                    {
+                      "id": 2,
+                      "type": "table",
+                      "title": "Recent Traces (Tempo)",
+                      "gridPos": { "x": 0, "y": 12, "w": 24, "h": 10 },
+                      "datasource": { "type": "tempo", "uid": "tempo" },
+                      "targets": [{ "queryType": "traceql", "query": "{ resource.service.name =~ "glab-api|glab-operator|glab-web" }" }]
+                    }
+                  ]
+                }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
