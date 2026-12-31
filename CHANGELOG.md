@@ -7,6 +7,97 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Multi-environment labs. A scenario can declare `environments` with a type
+  and optional name and image. A scenario without `environments` is one
+  kubernetes environment, so all 14 existing labs work unchanged.
+- `LabSession.spec.environments[]` can override the scenario environments.
+  `status.environments[]` reports each environment, its pod, container and
+  terminal command.
+- Operator `Provisioner` interface (Provision, Ready, terminal target).
+  Teardown stays the per-session namespace deletion, shared by all types.
+- Environment types:
+  - `kubernetes`: the existing lab cluster (unchanged path).
+  - `linux-container`: Ubuntu 24.04 pod with bash, procps, editors and
+    common tools, image `ghcr.io/hungtran84/kubelab-linux:v0.2.0`. Runs as
+    UID 1000 by default; runs as root only when
+    `environments.linuxContainer.runtimeClassName` names a sandbox runtime.
+    Optional `setup.sh` runs once at start.
+  - `database`: PostgreSQL 16 pod, non-root UID 999, emptyDir storage,
+    `seed.sql` from the scenario, terminal opens `psql`.
+  - `linux-vm`: KubeVirt stub. Sessions fail with
+    "environment type linux-vm is not enabled".
+- Generic checks: for non-kubernetes scenarios the api runs each check
+  script (`verify.sh` or the scripts listed under `checks`) inside the
+  target environment through exec.
+- The terminal attaches to the first environment, or to the environment
+  named by the `env` query parameter.
+- Chart values `global.environments` enable or disable linux-container,
+  database and linux-vm, and set their images and runtime class.
+- Sample labs: `linux-file-permissions`, `linux-cpu-hog`,
+  `postgres-role-grant`.
+- Per-environment lab namespaces keep the same quota, NetworkPolicy
+  isolation, TTL and idle timeout.
+
+### Changed
+
+- Chart, operator and api are 0.2.0. Web stays at v0.1.0.
+- The LabSession CRD adds optional `spec.environments` and
+  `status.environments`.
+
+### Breaking changes
+
+None. Existing scenarios and LabSession objects keep working.
+
+### Upgrade from 0.1.x
+
+```bash
+helm upgrade kubelab oci://ghcr.io/hungtran84/charts/kubelab \
+  --version 0.2.0 -n glab-platform -f values-gke-autopilot.yaml
+kubectl apply -f charts/kubelab/crds/labsessions.lab.glab.io.yaml
+```
+
+With Argo CD, lab1 follows `main`; no Application change is needed.
+
+### Rollback to 0.1.x
+
+```bash
+helm upgrade kubelab oci://ghcr.io/hungtran84/charts/kubelab \
+  --version 0.1.1 -n glab-platform -f <values of 0.1.1>
+# Argo CD:
+kubectl -n argocd patch application kubelab --type=merge \
+  -p '{"spec":{"source":{"targetRevision":"kubelab-v0.1.0"}}}'
+```
+
+Delete running linux or database labs before rolling back; 0.1.x treats
+every session as a kubernetes lab.
+
+### Components
+
+| Component | Version | Digest |
+|---|---|---|
+| glab-operator | v0.2.0 (54db427) | `sha256:6294c53b3b61ceec7c1e772f64e4928874b0c7190c9dae5019c9523355101657` |
+| glab-api | v0.2.0 (96ab3a0) | `sha256:e5515fefb90bb8b4af6f22fe13d5a5801d6837f625172b3cf7647c0f35b9acbd` |
+| glab-web | v0.1.0 (cf73095) | `sha256:e085de1bde19e45adbfa0b53e3ecd055877fc23b24e3a380cf5a9dcffad5c4a2` |
+| scenarios | v0.2.0 | `sha256:957fdf670bb865a7a1b47f86b31c02ea1505efebf5ff69df1e866d7bbc49ed91` |
+| kubelab-linux | v0.2.0 | `sha256:ca00e7d0a3c9a5796c68b216e832ca046766ffbef56696cb4ce372722ec4b60e` |
+
+### Known limitations
+
+- A kubernetes environment cannot yet be combined with other environment
+  types in one session.
+- `linux-vm` is a stub; KubeVirt is not installed.
+- linux-container runs without gVisor on lab1: GKE Sandbox needs dedicated
+  sandbox nodes, so the pod runs as non-root instead.
+- The web UI has no environment switcher; the terminal opens the first
+  environment unless the `env` query parameter is used.
+- Helm does not upgrade CRDs from `crds/`; apply the CRD manually when
+  upgrading with Helm. Argo CD applies it.
+- The limitations of 0.1.0 still apply.
+
 ## [0.1.0] - 2026-12-31
 
 Kubernetes-only baseline. Chart `0.1.1` is the same baseline with images and

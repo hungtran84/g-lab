@@ -4,7 +4,7 @@ global:
   scenarios:
     source: oci
     oci:
-      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:3e42056b22ecfbc748e4f01cef1586545558605ec578936fe55a5d09734ae318
+      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:957fdf670bb865a7a1b47f86b31c02ea1505efebf5ff69df1e866d7bbc49ed91
   networkPolicy:
     enabled: true
   clusterConfig:
