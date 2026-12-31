@@ -18,3 +18,9 @@ data:
   LAB_SHELL_IMAGE: {{ .Values.global.clusterConfig.labShellImage | quote }}
   IMAGE_REGISTRY: {{ .Values.global.clusterConfig.imageRegistry | quote }}
   NETWORK_POLICY_ENABLED: {{ .Values.global.networkPolicy.enabled | quote }}
+  LINUX_CONTAINER_ENABLED: {{ .Values.global.environments.linuxContainer.enabled | quote }}
+  LINUX_CONTAINER_IMAGE: {{ .Values.global.environments.linuxContainer.image | quote }}
+  LINUX_CONTAINER_RUNTIME_CLASS: {{ .Values.global.environments.linuxContainer.runtimeClassName | quote }}
+  DATABASE_ENABLED: {{ .Values.global.environments.database.enabled | quote }}
+  DATABASE_IMAGE: {{ .Values.global.environments.database.image | quote }}
+  LINUX_VM_ENABLED: {{ .Values.global.environments.linuxVM.enabled | quote }}

@@ -43,6 +43,20 @@ global:
     labShellImage: ""
     imageRegistry: ""
 
+  # Lab environment types. kubernetes is always available.
+  # linux-container runs non-root unless runtimeClassName names a sandbox
+  # runtime such as gvisor. linux-vm (KubeVirt) is a stub and stays disabled.
+  environments:
+    linuxContainer:
+      enabled: true
+      image: ghcr.io/hungtran84/kubelab-linux:v0.2.0
+      runtimeClassName: ""
+    database:
+      enabled: true
+      image: postgres:16
+    linuxVM:
+      enabled: false
+
 # Optional CRD rendered from templates (for upgrades with helm upgrade).
 # By default the CRD in crds/ is installed by helm install.
 crd:
