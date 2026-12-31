@@ -124,6 +124,11 @@ global:
     defaultLabCost: ""
     adminEmails: ""
 
+  # Optional OpenTelemetry OTLP HTTP endpoint (e.g. http://otel-collector.observability.svc.cluster.local:4318).
+  # Empty (default) disables telemetry and leaves rendered manifests unchanged.
+  observability:
+    otlpEndpoint: ""
+
   # NetworkPolicy toggle. When true, the operator creates the lab isolation
   # policy in every lab namespace and the chart creates platform policies.
   # The cluster CNI must enforce NetworkPolicy (Cilium, GKE dataplane V2,
@@ -167,8 +172,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.7.0
-    digest: sha256:a69415c94b103e2743b454a20e9b3e017823ae48d07af3b4dba6999fa1a6e8a1
+    tag: v0.8.0
+    digest: sha256:3af88f03d45e94a3e0b5699b6c76e838b27457e464a708658808f83c971923e9
     pullPolicy: IfNotPresent
 
 api:
@@ -178,8 +183,8 @@ api:
     annotations: {}
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.7.0
-    digest: sha256:34acfe8a68f0a6c8e08748b588fba988ef8058733d27a25d073713614ef597b9
+    tag: v0.8.0
+    digest: sha256:96ab4a66beb050d14996fdaeeb65ddc453beecdb1eaa81d4d99c2ffd1a2914c0
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1
@@ -189,8 +194,8 @@ operator:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-operator
-    tag: v0.3.0
-    digest: sha256:cb4f8a56ea0154516a6b27b00f035add92e3089c6a0ee50902d07530ccccf77d
+    tag: v0.4.0
+    digest: sha256:dd72d1ac0c91e13db03da17f050b56b111117393730078357c6eda415f9ab373
     pullPolicy: IfNotPresent
 
 cloudflared:

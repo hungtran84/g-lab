@@ -2,8 +2,8 @@ apiVersion: v2
 name: kubelab
 description: KubeLab hands-on Kubernetes lab platform (web, api, operator, optional Cloudflare tunnel).
 type: application
-version: 0.10.0
-appVersion: "0.10.0"
+version: 0.11.0
+appVersion: "0.11.0"
 dependencies:
   - name: web
     version: 0.7.0

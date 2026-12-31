@@ -36,4 +36,20 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: {{ .Release.Namespace }}
           podSelector: {}
+{{- if and .Values.global.observability .Values.global.observability.otlpEndpoint }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 80
+{{- end }}
 {{- end }}

@@ -7,6 +7,14 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [kubelab-v0.11.0] - 2026-12-31
+
+### Added
+- Minimal self-hosted OLGTM observability stack in namespace observability via Argo CD (OTel Collector, Prometheus, Loki SingleBinary on GCS, Tempo SingleBinary on GCS, Grafana with provisioned datasources and 2 starter dashboards, and mcp-grafana Viewer MCP server).
+- Terraform (infra/dev/observability.tf): GCS buckets glab-dev-2712-loki and glab-dev-2712-tempo (asia-southeast1, 14-day delete lifecycle), GSAs kubelab-loki and kubelab-tempo, scoped bucket IAM and Workload Identity bindings.
+- Chart option global.observability.otlpEndpoint (default empty; no change to default renders) and observability namespace egress rules when enabled.
+- Updated pinned multi-arch images: glab-api v0.8.0, glab-operator v0.4.0, glab-web v0.8.0.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

@@ -12,6 +12,8 @@ global:
       ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:b2e44c27e7dd6d0d5b982d53af21087f4171fb58a01a42c23d49a11117ff4191
   credits:
     adminEmails: "hungtran177@gmail.com"
+  observability:
+    otlpEndpoint: http://otel-collector.observability.svc.cluster.local:4318
   networkPolicy:
     enabled: true
   clusterConfig:
