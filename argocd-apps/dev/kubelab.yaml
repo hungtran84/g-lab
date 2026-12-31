@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: glab-operator
+  name: kubelab
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -10,7 +10,11 @@ spec:
   source:
     repoURL: https://github.com/hungtran84/g-lab.git
     targetRevision: main
-    path: gitops/apps/dev/glab-operator
+    path: charts/kubelab
+    helm:
+      releaseName: kubelab
+      valueFiles:
+        - values-gke-autopilot.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: glab-platform
