@@ -34,6 +34,9 @@ spec:
             - streamable-http
             - -address
             - 0.0.0.0:8000
+            - -allowed-hosts
+            - mcp-grafana,mcp-grafana.observability,mcp-grafana.observability.svc,mcp-grafana.observability.svc.cluster.local,localhost,127.0.0.1
+            - -disable-write
           env:
             - name: GRAFANA_URL
               value: http://grafana.observability.svc.cluster.local:80
