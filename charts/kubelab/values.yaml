@@ -87,8 +87,8 @@ operator:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-operator
-    tag: v0.2.0
-    digest: sha256:6294c53b3b61ceec7c1e772f64e4928874b0c7190c9dae5019c9523355101657
+    tag: sha-15d690f
+    digest: sha256:f17a6078a21451754385ad44f8b604d629e5852dc958a76df13ce11ed82f6af0
     pullPolicy: IfNotPresent
 
 cloudflared:
