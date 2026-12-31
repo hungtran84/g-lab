@@ -1,6 +1,6 @@
 # lab1: current GKE Autopilot cluster.
 global:
-  publicURL: https://indices-choir-biological-cookies.trycloudflare.com
+  publicURL: https://poor-factory-thirty-receiving.trycloudflare.com
   scenarios:
     source: oci
     oci:
