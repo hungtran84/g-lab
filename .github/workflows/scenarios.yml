@@ -1,0 +1,48 @@
+name: scenarios
+
+# Publishes the scenario catalog as an OCI artifact:
+#   ghcr.io/hungtran84/kubelab-scenarios:<tag>
+# Runs only on a version tag or when started manually, to save CI minutes.
+on:
+  push:
+    tags: ["scenarios-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Artifact tag, for example v1.0.0"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate scenarios
+        run: ./scripts/validate-scenarios.sh scenarios
+
+      - name: Install oras
+        uses: oras-project/setup-oras@v1
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push artifact
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            version="${{ inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME#scenarios-}"
+          fi
+          cd scenarios
+          files=()
+          for d in */; do files+=("${d%/}:application/vnd.oci.image.layer.v1.tar"); done
+          oras push "ghcr.io/hungtran84/kubelab-scenarios:${version}" \
+            --artifact-type application/vnd.kubelab.scenarios.v1 \
+            "${files[@]}"
+          oras manifest fetch "ghcr.io/hungtran84/kubelab-scenarios:${version}" --descriptor
