@@ -13,4 +13,4 @@ cloudflared:
   quick:
     enabled: true
   named:
-    enabled: false
+    enabled: true
