@@ -1,6 +1,6 @@
 # lab1: current GKE Autopilot cluster.
 global:
-  publicURL: https://poor-factory-thirty-receiving.trycloudflare.com
+  publicURL: https://lab1.hungtran.dev
   scenarios:
     source: oci
     oci:
