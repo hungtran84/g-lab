@@ -6,16 +6,44 @@
 # 6 nodes x 40 GiB = 240 GiB, within the 250 GiB SSD quota of the free trial.
 # Autopilot rejects pd-standard boot disks (allowed: pd-balanced only).
 # Autopilot also requires boot disks larger than 15 GiB, so a 10 GiB bridge disk cannot be created.
+#
+# Fallback order:
+# 1. e2-standard-2 in asia-southeast1-b and -c. Zone -a has repeatedly failed
+#    with ZONE_RESOURCE_POOL_EXHAUSTED (persistent_disk_availability: 40GB
+#    pd-balanced unavailable in asia-southeast1-a), and the autoscaler tries -a first.
+# 2. e2-standard-2 in any cluster zone, so -a is still used if it recovers.
+# 3-5. n2d, t2d, n2 standard-2, in case e2 capacity runs out in every zone.
+# Every priority pins a 40 GiB pd-balanced boot disk.
 apiVersion: cloud.google.com/v1
 kind: ComputeClass
 metadata:
   name: default
 spec:
-  description: "Default class, e2-standard-2 with a 40 GiB pd-balanced boot disk."
+  description: "Default class, e2-standard-2 with a 40 GiB pd-balanced boot disk, zones b/c first, n2d/t2d/n2 fallback."
   nodePoolAutoCreation:
     enabled: true
   priorities:
     - machineType: e2-standard-2
+      location:
+        zones:
+          - asia-southeast1-b
+          - asia-southeast1-c
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: e2-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: n2d-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: t2d-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: n2-standard-2
       storage:
         bootDiskType: pd-balanced
         bootDiskSize: 40
