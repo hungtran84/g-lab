@@ -27,12 +27,12 @@ spec:
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
       containers:
       - env:
-          {{- if and .Values.global.observability .Values.global.observability.otlpEndpoint }}
-          - name: OTEL_EXPORTER_OTLP_ENDPOINT
-            value: {{ .Values.global.observability.otlpEndpoint | quote }}
-          - name: OTEL_SERVICE_NAME
-            value: "glab-api"
-          {{- end }}
+        {{- if and .Values.global.observability .Values.global.observability.otlpEndpoint }}
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: {{ .Values.global.observability.otlpEndpoint | quote }}
+        - name: OTEL_SERVICE_NAME
+          value: "glab-api"
+        {{- end }}
         - name: PORT
           value: "8080"
         - name: AUTH_MODE

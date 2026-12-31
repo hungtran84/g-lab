@@ -27,12 +27,12 @@ spec:
       - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         env:
-          {{- if and .Values.global.observability .Values.global.observability.otlpEndpoint }}
-          - name: OTEL_EXPORTER_OTLP_ENDPOINT
-            value: {{ .Values.global.observability.otlpEndpoint | quote }}
-          - name: OTEL_SERVICE_NAME
-            value: "glab-operator"
-          {{- end }}
+        {{- if and .Values.global.observability .Values.global.observability.otlpEndpoint }}
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: {{ .Values.global.observability.otlpEndpoint | quote }}
+        - name: OTEL_SERVICE_NAME
+          value: "glab-operator"
+        {{- end }}
         {{- include "kubelab.scenarioEnv" (dict "Values" .Values.global "Files" .Files) | nindent 8 }}
         livenessProbe:
           httpGet:
