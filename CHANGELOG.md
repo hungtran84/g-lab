@@ -7,6 +7,19 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- Terraform (`infra/dev/cloudsql.tf`): Cloud SQL for PostgreSQL 17 (`kubelab-pg`, `ENTERPRISE`, `db-f1-micro`, 10 GB SSD, zonal, private IP only, automated backups, deletion protection, `cloudsql.iam_authentication=on`) via official `terraform-google-modules/sql-db/google//modules/postgresql` (v28.4.0), Private Services Access (`10.40.0.0/20`), database `kubelab`, GSA `kubelab-api`, Workload Identity binding for `glab-platform/glab-api`, and IAM DB user `kubelab-api@glab-dev-2712.iam`.
+- Chart `kubelab` 0.8.0: optional `global.database.external.cloudsql.*` (default `enabled: false`) and `api.serviceAccount.annotations` (default empty map) for native Cloud SQL Go Connector with Workload Identity IAM auth (no password Secret or sidecar). Updates `kubelab-api-database-egress` NetworkPolicy to allow TCP 3307 and GKE metadata server access only when Cloud SQL is enabled.
+- api v0.6.0 (`dffc90e`, digest `sha256:44f8cc4f1632352b77a5dba010616b2f364ffaa9698951642efeea83ecbf49f1`): optional Cloud SQL Go Connector (`CLOUDSQL_INSTANCE`, `CLOUDSQL_IAM_AUTH`, `CLOUDSQL_PRIVATE_IP`, `DB_USER`, `DB_NAME`).
+- `docs/database.md`: documented Cloud SQL Go Connector + Workload Identity IAM setup.
+
+### Changed
+
+- `charts/kubelab/values-gke-autopilot.yaml` (lab1): switched `global.database.mode` from `sqlite` to `external` using Cloud SQL Go Connector + Workload Identity IAM on `kubelab-pg` (`10.40.0.3`). Rollback: set `global.database.mode: sqlite`.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added

@@ -1,9 +1,12 @@
 {{- $db := .Values.global.database | default dict }}
+{{- $ext := $db.external | default dict }}
+{{- $csql := $ext.cloudsql | default dict }}
+{{- $proxy := $ext.cloudsqlProxy | default dict }}
 {{- if and .Values.global.networkPolicy.enabled (eq (include "kubelab.dbMode" .) "external") }}
 ---
 # External Postgres (Neon, Supabase, Cloud SQL): allow the API to reach TCP 5432
-# on public addresses. Private ranges and the metadata server stay blocked.
-# Lab namespaces are not affected by this policy.
+# on public addresses, plus TCP 3307 and GKE metadata server when Cloud SQL
+# connectors / Workload Identity are enabled. Lab namespaces are unaffected.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -29,8 +32,8 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
-    {{- if (($db.external | default dict).cloudsqlProxy | default dict).enabled }}
-    # Cloud SQL Auth Proxy connects to the instance on TCP 3307.
+    {{- if or $proxy.enabled $csql.enabled }}
+    # Cloud SQL Go Connector and Auth Proxy connect to the instance on TCP 3307.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
@@ -42,8 +45,18 @@ spec:
       ports:
         - protocol: TCP
           port: 3307
+    # GKE Workload Identity metadata server (169.254.169.254:80 -> gke-metadata-server:988).
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80
+    - ports:
+        - protocol: TCP
+          port: 988
     {{- end }}
-    {{- with ($db.external | default dict).extraEgressCIDRs }}
+    {{- with $ext.extraEgressCIDRs }}
     # Explicitly allowed private database addresses, for example Cloud SQL private IP.
     - to:
         {{- range . }}
@@ -53,5 +66,9 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+        {{- if or $proxy.enabled $csql.enabled }}
+        - protocol: TCP
+          port: 3307
+        {{- end }}
     {{- end }}
 {{- end }}

@@ -80,6 +80,14 @@ global:
       # Extra private CIDRs allowed on TCP 5432 when NetworkPolicy is enabled,
       # for example a Cloud SQL private IP.
       extraEgressCIDRs: []
+      # Native Cloud SQL Go Connector (no sidecar, supports Workload Identity IAM auth).
+      cloudsql:
+        enabled: false
+        instance: ""
+        iamAuth: true
+        privateIP: true
+        user: ""
+        name: kubelab
       cloudsqlProxy:
         enabled: false
         instanceConnectionName: ""
@@ -158,10 +166,12 @@ web:
 api:
   enabled: true
   replicaCount: 1
+  serviceAccount:
+    annotations: {}
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.5.0
-    digest: sha256:8639dbd12517c5404745de1d9c8947a1a190d7fce31fd262558b65cdafa99e88
+    tag: v0.6.0
+    digest: sha256:44f8cc4f1632352b77a5dba010616b2f364ffaa9698951642efeea83ecbf49f1
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1

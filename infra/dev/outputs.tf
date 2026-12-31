@@ -48,3 +48,23 @@ output "app_ci_service_account" {
   description = "Least-privilege service account email for pushing app images to Artifact Registry."
   value       = google_service_account.app_image_pusher.email
 }
+
+output "cloudsql_connection_name" {
+  description = "Cloud SQL instance connection name (project:region:instance)."
+  value       = module.cloudsql.instance_connection_name
+}
+
+output "cloudsql_private_ip" {
+  description = "Private IP address of the Cloud SQL instance."
+  value       = module.cloudsql.private_ip_address
+}
+
+output "kubelab_api_service_account" {
+  description = "Google Service Account bound to glab-platform/glab-api via Workload Identity."
+  value       = google_service_account.kubelab_api.email
+}
+
+output "kubelab_api_iam_db_user" {
+  description = "PostgreSQL IAM database username for glab-api."
+  value       = trimsuffix(google_service_account.kubelab_api.email, ".gserviceaccount.com")
+}

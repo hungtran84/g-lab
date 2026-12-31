@@ -149,3 +149,34 @@ Use a URL-safe password (letters and digits), because it is placed in
 
 Bundled databases use a PVC, so they need a storage class. They are separate
 from lab storage: lab environments still use emptyDir.
+
+### Cloud SQL Go Connector with Workload Identity IAM (recommended on GKE)
+
+No sidecar container and no database password Secret are required. Provision the
+Cloud SQL instance, Private Services Access, Google Service Account, and IAM DB
+user with Terraform (`infra/dev/cloudsql.tf`), then grant database ownership once
+to the IAM user (`ALTER DATABASE kubelab OWNER TO "<gsa-without-.gserviceaccount.com>"`).
+
+```yaml
+global:
+  database:
+    mode: external
+    external:
+      extraEgressCIDRs:
+        - 10.40.0.3/32
+      cloudsql:
+        enabled: true
+        instance: "PROJECT:REGION:INSTANCE"
+        iamAuth: true
+        privateIP: true
+        user: "kubelab-api@PROJECT.iam"
+        name: "kubelab"
+api:
+  serviceAccount:
+    annotations:
+      iam.gke.io/gcp-service-account: kubelab-api@PROJECT.iam.gserviceaccount.com
+```
+
+When `global.networkPolicy.enabled=true`, the chart allows `glab-api` egress to
+the configured `extraEgressCIDRs` on TCP 3307 (Cloud SQL mTLS) and to the GKE
+Workload Identity metadata server (`169.254.169.254:80` / TCP `988`).

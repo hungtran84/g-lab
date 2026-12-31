@@ -14,9 +14,20 @@ global:
     enabled: true
   clusterConfig:
     deniedEgressCIDRs: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
-  # lab1 keeps running without a SQL database until an external database is chosen.
+  # lab1 connects to Cloud SQL for PostgreSQL via Go Connector + Workload Identity IAM (no DB password).
+  # One-line rollback: set mode back to sqlite.
   database:
-    mode: sqlite
+    mode: external
+    external:
+      extraEgressCIDRs:
+        - 10.40.0.3/32
+      cloudsql:
+        enabled: true
+        instance: "glab-dev-2712:asia-southeast1:kubelab-pg"
+        iamAuth: true
+        privateIP: true
+        user: "kubelab-api@glab-dev-2712.iam"
+        name: "kubelab"
   turnstile:
     enabled: true
     siteKey: "0x4AAAAAAHKpvf1u_PMrdjZK"
@@ -30,3 +41,7 @@ cloudflared:
     enabled: true
   named:
     enabled: true
+api:
+  serviceAccount:
+    annotations:
+      iam.gke.io/gcp-service-account: kubelab-api@glab-dev-2712.iam.gserviceaccount.com
