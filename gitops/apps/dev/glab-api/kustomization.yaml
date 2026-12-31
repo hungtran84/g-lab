@@ -1,10 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: glab-platform
+# Compatibility path used by the Argo CD Application glab-api.
+# The dev environment runs on the gke-autopilot overlay.
 resources:
-  - rbac.yaml
-  - deployment.yaml
-  - service.yaml
-images:
-  - name: asia-southeast1-docker.pkg.dev/glab-dev-2712/glab/glab-api
-    newTag: sha-8858267
+  - ../../../overlays/gke-autopilot/glab-api

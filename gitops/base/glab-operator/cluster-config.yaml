@@ -1,0 +1,32 @@
+# Cluster-specific settings read by the operator at startup (ConfigMap
+# "cluster-config" in the operator namespace). Every key is optional; a missing
+# key uses the built-in default. Environment variables with the same names on
+# the operator Deployment override these values.
+# The values below are the built-in defaults, which match the original cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-config
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-operator
+    app.kubernetes.io/part-of: g-lab
+data:
+  # Namespace that runs the platform; lab pods accept API traffic from it.
+  PLATFORM_NAMESPACE: "glab-platform"
+  # Empty: DNS egress (port 53) is allowed to any resolver.
+  DNS_SERVER_IPS: ""
+  # Excluded from the HTTPS (443) egress allow rule: node range, pod range,
+  # and the cloud metadata endpoint.
+  DENIED_EGRESS_CIDRS: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
+  # Lab control planes use emptyDir; reserved for labs that need volumes.
+  STORAGE_CLASS: ""
+  # Empty: no nodeSelector / runtimeClassName on lab pods.
+  NODE_SELECTOR: ""
+  RUNTIME_CLASS: ""
+  # Empty: use the images pinned in the operator.
+  VCLUSTER_IMAGE: ""
+  K8S_DISTRO_IMAGE: ""
+  LAB_SHELL_IMAGE: ""
+  # Empty: scenario images are pulled from their original registry.
+  IMAGE_REGISTRY: ""

@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glab-web
+  namespace: glab-platform
+spec:
+  template:
+    spec:
+      containers:
+        - name: glab-web
+          env:
+            - name: AUTH_URL
+              value: "https://lab3.hungtran.dev"
