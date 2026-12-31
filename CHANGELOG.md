@@ -7,6 +7,24 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- ComputeClass platform for the platform Pods and ComputeClass lab for lab workloads, both in gitops/bootstrap/dev and managed by Config Sync.
+  - platform: n4a (Arm) on-demand, then e2-standard-2 on-demand in zones b and c, then e2-standard-2 on-demand in any zone, then n2d-standard-2 on-demand, then n2d-standard-2 Spot and e2-standard-2 Spot. x86 priorities pin a 40 GiB pd-balanced boot disk. The n4a priority leaves the boot disk unset because GKE rejects hyperdisk-balanced on a custom ComputeClass; Arm nodes use hyperdisk-balanced by default.
+  - lab: Spot only, n2d-standard-2, then t2d-standard-2, then e2-standard-2, each with a 40 GiB pd-balanced boot disk, whenUnsatisfiable DoNotScaleUp.
+- global.labComputeClass (default empty). On lab1 it is lab. The operator receives it as LAB_COMPUTE_CLASS.
+- operator v0.3.0 (080a530, digest sha256:cb4f8a56ea0154516a6b27b00f035add92e3089c6a0ee50902d07530ccccf77d): labels lab namespaces cloud.google.com/default-compute-class=<labComputeClass> and selects that class on Pods it creates. A Ready session whose recorded Pods disappear becomes Interrupted with the message "Your lab environment was interrupted. Please start it again."
+- api v0.5.0 (e21e7cc, digest sha256:8639dbd12517c5404745de1d9c8947a1a190d7fce31fd262558b65cdafa99e88): Interrupted sessions do not count toward capacity, and starting a lab deletes the caller's Interrupted sessions.
+- web v0.4.0 (b6fdc08, digest sha256:4c5a741aa682b54ea47800ca23e1706ebc88b7f7f0231c5f93f89c78537b4581): shows the Interrupted status and lets the user start the lab again.
+
+### Changed
+
+- lab1 global.platformComputeClass changes from autopilot-arm to platform.
+- The cluster default ComputeClass default is unchanged.
+- CapacityQuota max-6-nodes still counts every node, including platform and lab.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

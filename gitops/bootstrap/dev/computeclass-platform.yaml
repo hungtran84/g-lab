@@ -1,0 +1,48 @@
+# Platform ComputeClass for glab-dev (Autopilot).
+# Used by the platform Pods: web, api, operator, cloudflared (quick and named).
+# Priority order:
+# 1. n4a (Arm) on-demand. Arm nodes boot from hyperdisk-balanced.
+# 2. e2-standard-2 on-demand in asia-southeast1-b and -c.
+# 3. e2-standard-2 on-demand in any zone.
+# 4. n2d-standard-2 on-demand.
+# 5-6. Spot fallback last: n2d-standard-2 Spot, then e2-standard-2 Spot.
+# Every x86 priority pins a 40 GiB pd-balanced boot disk to stay within the SSD quota.
+apiVersion: cloud.google.com/v1
+kind: ComputeClass
+metadata:
+  name: platform
+spec:
+  description: "Platform class: n4a Arm on-demand, then e2 and n2d on-demand, Spot last."
+  autopilot:
+    enabled: true
+  nodePoolAutoCreation:
+    enabled: true
+  priorities:
+    - machineFamily: n4a
+    - machineType: e2-standard-2
+      location:
+        zones:
+          - asia-southeast1-b
+          - asia-southeast1-c
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: e2-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: n2d-standard-2
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: n2d-standard-2
+      spot: true
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: e2-standard-2
+      spot: true
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+  whenUnsatisfiable: DoNotScaleUp

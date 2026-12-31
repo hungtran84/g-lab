@@ -1,0 +1,35 @@
+# Lab ComputeClass for glab-dev (Autopilot). Spot only, x86.
+# Lab namespaces are labeled cloud.google.com/default-compute-class=lab by the
+# operator, and the operator selects this class on the Pods it creates.
+# GKE taints nodes of a ComputeClass with cloud.google.com/compute-class=<name>:NoSchedule,
+# so only Pods that select this class (or whose namespace defaults to it) land here.
+# Priority order: n2d-standard-2 Spot, t2d-standard-2 Spot, e2-standard-2 Spot.
+# Every priority pins a 40 GiB pd-balanced boot disk.
+# DoNotScaleUp: never fall back to on-demand or to the 100 GiB default disk.
+apiVersion: cloud.google.com/v1
+kind: ComputeClass
+metadata:
+  name: lab
+spec:
+  description: "Lab class: Spot only, n2d/t2d/e2 standard-2, 40 GiB pd-balanced."
+  autopilot:
+    enabled: true
+  nodePoolAutoCreation:
+    enabled: true
+  priorities:
+    - machineType: n2d-standard-2
+      spot: true
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: t2d-standard-2
+      spot: true
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+    - machineType: e2-standard-2
+      spot: true
+      storage:
+        bootDiskType: pd-balanced
+        bootDiskSize: 40
+  whenUnsatisfiable: DoNotScaleUp

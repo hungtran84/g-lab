@@ -12,6 +12,7 @@ data:
   DENIED_EGRESS_CIDRS: {{ .Values.global.clusterConfig.deniedEgressCIDRs | quote }}
   STORAGE_CLASS: {{ .Values.global.clusterConfig.storageClass | quote }}
   NODE_SELECTOR: {{ .Values.global.clusterConfig.nodeSelector | quote }}
+  LAB_COMPUTE_CLASS: {{ ((.Values.global).labComputeClass) | default "" | quote }}
   RUNTIME_CLASS: {{ .Values.global.clusterConfig.runtimeClass | quote }}
   VCLUSTER_IMAGE: {{ .Values.global.clusterConfig.vclusterImage | quote }}
   K8S_DISTRO_IMAGE: {{ .Values.global.clusterConfig.k8sDistroImage | quote }}

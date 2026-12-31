@@ -11,6 +11,14 @@ global:
   # Lab workloads are not affected.
   platformComputeClass: ""
 
+  # Optional GKE ComputeClass for lab workloads, for example "lab".
+  # When set, the operator labels every lab namespace
+  # cloud.google.com/default-compute-class=<value> and selects that class on
+  # the Pods it creates (vCluster control plane, lab shell, linux-container,
+  # database). Pods synced by vCluster to the host pick up the namespace
+  # default. Empty (default) leaves lab placement unchanged.
+  labComputeClass: ""
+
   # Secret that holds AUTH_SECRET, AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.
   # Create it out of band; the chart never stores secret values.
   auth:
@@ -140,8 +148,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.3.1
-    digest: sha256:1e82eb5645bd542373faf603bb49c773042fb670e0d71bc19223c22e9d9a909b
+    tag: v0.4.0
+    digest: sha256:4c5a741aa682b54ea47800ca23e1706ebc88b7f7f0231c5f93f89c78537b4581
     pullPolicy: IfNotPresent
 
 api:
@@ -149,8 +157,8 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.4.1
-    digest: sha256:fb82394a6251f189c562ef4afdff84db68a1236fee7cb26844540795b98f5a6f
+    tag: v0.5.0
+    digest: sha256:8639dbd12517c5404745de1d9c8947a1a190d7fce31fd262558b65cdafa99e88
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1
@@ -160,8 +168,8 @@ operator:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-operator
-    tag: v0.2.3
-    digest: sha256:6feddd2e4b649b2735356bc9f536825fcd2b3324e025bf6c2d820bb2357d765d
+    tag: v0.3.0
+    digest: sha256:cb4f8a56ea0154516a6b27b00f035add92e3089c6a0ee50902d07530ccccf77d
     pullPolicy: IfNotPresent
 
 cloudflared:
