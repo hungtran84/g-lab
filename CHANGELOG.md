@@ -7,6 +7,18 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.10.0] - 2026-12-31
+
+### Added
+
+- web v0.7.0 (`103cec8`, digest `sha256:a69415c94b103e2743b454a20e9b3e017823ae48d07af3b4dba6999fa1a6e8a1`): fixes immediate `CoinBadge` loading after Dev login (zero 401 console errors), single-line `Start Lab` buttons with slug ellipsis, compact 390px mobile header, dimmed disabled `Start Lab` styling, insufficient-coin warning with disabled Confirm button, `Linux` and `Database` catalog filter pills, and `**bold**` markdown rendering in lab instructions.
+- scenarios v0.3.0 (`ghcr.io/hungtran84/kubelab-scenarios@sha256:b2e44c27e7dd6d0d5b982d53af21087f4171fb58a01a42c23d49a11117ff4191`): fresh immutable OCI release for the 17 cost-enabled scenarios (replacing overwritten `v0.2.0` tag).
+
+### Changed
+
+- `charts/kubelab/values-gke-autopilot.yaml` (lab1): enabled credits and user profiles on Cloud SQL (`kubelab-pg` via Workload Identity IAM) with `global.credits.adminEmails: "hungtran177@gmail.com"`, pinned `scenarios-v0.3.0` digest, and rolled out `glab-api v0.7.0` + `glab-web v0.7.0`. Dev login remains disabled.
+- Rollback: revert the `0.10.0` commit on `g-lab` `main` (or set `global.database.mode: sqlite` in `values-gke-autopilot.yaml` to disable DB/credits).
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

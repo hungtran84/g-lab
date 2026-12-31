@@ -37,7 +37,7 @@ global:
   scenarios:
     source: oci
     oci:
-      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:636895be6742a467ead7186096fc88e767499c755664dbc9963b9a8e0395285a
+      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:b2e44c27e7dd6d0d5b982d53af21087f4171fb58a01a42c23d49a11117ff4191
     configMap:
       name: kubelab-scenarios
 
@@ -167,8 +167,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.6.0
-    digest: sha256:a3ad68b5d550eb0b2e129bcdbe7461fdccedd69c4ca3d0a5ff50bbde6b618ac3
+    tag: v0.7.0
+    digest: sha256:a69415c94b103e2743b454a20e9b3e017823ae48d07af3b4dba6999fa1a6e8a1
     pullPolicy: IfNotPresent
 
 api:
