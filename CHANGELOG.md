@@ -7,6 +7,46 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- Cloudflare Turnstile bot protection on lab creation, configurable with
+  `global.turnstile` (`enabled`, `siteKey`, `secretRef`, `hostnames`, `action`).
+  Disabled by default, so other clusters keep working without it.
+- Web v0.3.0 (`51aed0b`, digest `sha256:3f131a5c8103ef15bb016284bcf08dfc293e6c69764ae37c278f742ac204eacd`):
+  when enabled, the lab workspace shows a Turnstile widget under the Start Lab
+  controls and sends the token as `turnstileToken` with `POST /api/v1/labs`.
+  The widget is reset after every attempt because tokens are single-use.
+  The site key and the toggle are read at runtime, so one image works with or
+  without Turnstile.
+- api v0.3.0 (`4d6b08c`, digest `sha256:c94fd449338943a00498dcf47ae12f6b618c9394dd08722dc5148f9dd3a2d8b1`):
+  when `TURNSTILE_ENABLED=true`, `POST /api/v1/labs` verifies the token with
+  Cloudflare Siteverify before any session is created. It sends the widget
+  secret, the token and the visitor IP from `CF-Connecting-IP`, and requires
+  `success`, action `start_lab` and a hostname in `TURNSTILE_HOSTNAMES`.
+  A missing token, a failed or unreachable Siteverify, or missing configuration
+  returns HTTP 403 `turnstile_failed` ("Bot verification failed. Please reload
+  the page and try again."). Unauthenticated requests still get 401 first.
+  Capacity limits are unchanged.
+- lab1 (`values-gke-autopilot.yaml`) enables Turnstile with widget
+  `kubelab-lab-create` (managed mode, domains lab1.hungtran.dev, localhost,
+  127.0.0.1). The secret is read from Secret `kubelab-turnstile`, created out of
+  band and never stored in Git.
+- api and web pods get a `checksum/turnstile` annotation so changing the
+  Turnstile settings rolls them.
+
+### Unchanged
+
+- operator v0.2.2 and scenarios v0.2.0.
+
+### Upgrade and rollback
+
+Upgrade with chart 0.3.0. To run without bot protection, set
+`global.turnstile.enabled: false`. Roll back to chart 0.2.2, or to the pure
+Kubernetes baseline with chart 0.1.1 or Argo CD `targetRevision: kubelab-v0.1.0`.
+When rolling back, lab creation no longer requires a Turnstile token.
+
 ## [0.2.2] - 2026-12-31
 
 ### Changed

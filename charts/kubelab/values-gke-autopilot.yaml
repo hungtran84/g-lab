@@ -9,6 +9,14 @@ global:
     enabled: true
   clusterConfig:
     deniedEgressCIDRs: "10.10.0.0/20,10.20.0.0/16,169.254.169.254/32"
+  turnstile:
+    enabled: true
+    siteKey: "0x4AAAAAAHKpvf1u_PMrdjZK"
+    secretRef:
+      name: kubelab-turnstile
+      key: TURNSTILE_SECRET
+    hostnames: "lab1.hungtran.dev"
+    action: start_lab
 cloudflared:
   quick:
     enabled: true

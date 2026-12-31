@@ -16,6 +16,8 @@ spec:
       labels:
         app.kubernetes.io/name: glab-web
         app.kubernetes.io/part-of: g-lab
+      annotations:
+        checksum/turnstile: {{ toYaml (.Values.global.turnstile | default dict) | sha256sum }}
     spec:
       automountServiceAccountToken: false
       {{- include "kubelab.imagePullSecrets" . | nindent 6 }}
@@ -44,6 +46,13 @@ spec:
             secretKeyRef:
               key: AUTH_GOOGLE_SECRET
               name: {{ .Values.global.auth.existingSecret }}
+        {{- $ts := .Values.global.turnstile | default dict }}
+        - name: TURNSTILE_ENABLED
+          value: {{ $ts.enabled | default false | quote }}
+        {{- if $ts.enabled }}
+        - name: TURNSTILE_SITE_KEY
+          value: {{ $ts.siteKey | default "" | quote }}
+        {{- end }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         livenessProbe:

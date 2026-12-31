@@ -57,6 +57,7 @@ They stay in `gitops/bootstrap/dev`.
 | `global.auth.existingSecret` | Secret with `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` |
 | `global.scenarios.source` | `oci` (default), `configmap` (air-gapped), `embedded`; `git` is reserved |
 | `global.scenarios.oci.ref` | Scenario artifact, default `ghcr.io/hungtran84/kubelab-scenarios:v0.1.0` |
+| `global.turnstile.*` | Default disabled. Cloudflare Turnstile bot protection on lab creation; needs the Secret `kubelab-turnstile` when enabled |
 | `global.networkPolicy.enabled` | Default true. Controls lab isolation policies and the platform egress policy |
 | `global.clusterConfig.*` | DNS resolver IPs, denied egress CIDRs, storage class, node selector, runtime class, images, registry mirror |
 | `cloudflared.quick.enabled` / `cloudflared.named.enabled` | Quick tunnel (random URL) and named tunnel (token Secret) |

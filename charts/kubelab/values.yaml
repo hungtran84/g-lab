@@ -24,6 +24,25 @@ global:
     configMap:
       name: kubelab-scenarios
 
+  # Cloudflare Turnstile bot protection on lab creation (POST /api/v1/labs).
+  # Off by default so any cluster can run without it.
+  #   enabled:   verify a Turnstile token before creating a lab session.
+  #              Fails closed: missing secret, missing token or a failed
+  #              verification rejects the request with HTTP 403.
+  #   siteKey:   public widget site key, passed to the web frontend.
+  #   secretRef: existing Secret holding the widget secret (never in values).
+  #   hostnames: comma-separated frontend hostnames accepted from Siteverify.
+  #              Do not include localhost in production.
+  #   action:    widget action, must match the frontend (start_lab).
+  turnstile:
+    enabled: false
+    siteKey: ""
+    secretRef:
+      name: kubelab-turnstile
+      key: TURNSTILE_SECRET
+    hostnames: ""
+    action: start_lab
+
   # NetworkPolicy toggle. When true, the operator creates the lab isolation
   # policy in every lab namespace and the chart creates platform policies.
   # The cluster CNI must enforce NetworkPolicy (Cilium, GKE dataplane V2,
@@ -67,8 +86,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.2.0
-    digest: sha256:d22daac634af963da6c388ff20d7df13f0f500fe40376c48d2b2572260d440da
+    tag: v0.3.0
+    digest: sha256:3f131a5c8103ef15bb016284bcf08dfc293e6c69764ae37c278f742ac204eacd
     pullPolicy: IfNotPresent
 
 api:
@@ -76,8 +95,8 @@ api:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.2.0
-    digest: sha256:e5515fefb90bb8b4af6f22fe13d5a5801d6837f625172b3cf7647c0f35b9acbd
+    tag: v0.3.0
+    digest: sha256:c94fd449338943a00498dcf47ae12f6b618c9394dd08722dc5148f9dd3a2d8b1
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1
