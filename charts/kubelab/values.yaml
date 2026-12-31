@@ -37,7 +37,7 @@ global:
   scenarios:
     source: oci
     oci:
-      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:957fdf670bb865a7a1b47f86b31c02ea1505efebf5ff69df1e866d7bbc49ed91
+      ref: ghcr.io/hungtran84/kubelab-scenarios@sha256:636895be6742a467ead7186096fc88e767499c755664dbc9963b9a8e0395285a
     configMap:
       name: kubelab-scenarios
 
@@ -116,6 +116,14 @@ global:
         limits:
           memory: 512Mi
 
+  # Optional coin (credit) settings for glab-api when a database is enabled.
+  # Empty values leave the API defaults (50 signup bonus, 5 default lab cost).
+  credits:
+    signupBonus: ""
+    devSignupBonus: ""
+    defaultLabCost: ""
+    adminEmails: ""
+
   # NetworkPolicy toggle. When true, the operator creates the lab isolation
   # policy in every lab namespace and the chart creates platform policies.
   # The cluster CNI must enforce NetworkPolicy (Cilium, GKE dataplane V2,
@@ -159,8 +167,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.5.0
-    digest: sha256:54550d88abd8ae0e7ed05f4dcba706dcc64f3443372eb9598ae045bfad242f40
+    tag: v0.6.0
+    digest: sha256:a3ad68b5d550eb0b2e129bcdbe7461fdccedd69c4ca3d0a5ff50bbde6b618ac3
     pullPolicy: IfNotPresent
 
 api:
@@ -170,8 +178,8 @@ api:
     annotations: {}
   image:
     repository: ghcr.io/hungtran84/glab-api
-    tag: v0.6.0
-    digest: sha256:44f8cc4f1632352b77a5dba010616b2f364ffaa9698951642efeea83ecbf49f1
+    tag: v0.7.0
+    digest: sha256:34acfe8a68f0a6c8e08748b588fba988ef8058733d27a25d073713614ef597b9
     pullPolicy: IfNotPresent
   maxActiveLabs: 2
   maxActiveLabsPerUser: 1

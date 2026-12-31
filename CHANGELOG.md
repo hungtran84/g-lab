@@ -7,6 +7,15 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- api v0.7.0 (`1ba2a77`, digest `sha256:34acfe8a68f0a6c8e08748b588fba988ef8058733d27a25d073713614ef597b9`): user profiles, append-only coin (credit) ledger, persistent lab run history (`users`, `credit_ledger`, `lab_runs`, plus design-ready `packages`/`orders` tables), idempotent 50-coin signup bonus, atomic lab start deduction with HTTP 402 on insufficient balance, full idempotent refund on creation failure or `Interrupted`/`Failed` sessions, background session reconciler, and new endpoints (`/api/v1/me`, `/api/v1/me/ledger`, `/api/v1/me/labs`, `/api/v1/admin/users/{id}/credits`). Disabled automatically when `DB_DRIVER=none`.
+- web v0.6.0 (`d97fc8c`, digest `sha256:a3ad68b5d550eb0b2e129bcdbe7461fdccedd69c4ca3d0a5ff50bbde6b618ac3`): header coin balance badge, scenario cost badges, inline Start Lab confirmation with HTTP 402 handling, and `/profile` page with lab history and coin history.
+- scenarios v0.2.0 (`ghcr.io/hungtran84/kubelab-scenarios@sha256:636895be6742a467ead7186096fc88e767499c755664dbc9963b9a8e0395285a`): added `cost` to all 17 scenarios (Linux/Database 5, 1-node K8s 10, 2-node K8s 12, 3-node K8s 15).
+- Chart `kubelab` 0.9.0: optional `global.credits.*` values (`signupBonus`, `devSignupBonus`, `defaultLabCost`, `adminEmails`), omitted from rendered env when empty so default chart rendering is unchanged.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

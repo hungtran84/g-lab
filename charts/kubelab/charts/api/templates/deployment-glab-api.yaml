@@ -45,6 +45,23 @@ spec:
         - name: WEB_UPSTREAM_URL
           value: {{ printf "http://glab-web.%s.svc:80" .Release.Namespace }}
         {{- include "kubelab.databaseEnv" . | nindent 8 }}
+        {{- $cr := .Values.global.credits | default dict }}
+        {{- if ne (toString ($cr.signupBonus | default "")) "" }}
+        - name: CREDITS_SIGNUP_BONUS
+          value: {{ $cr.signupBonus | quote }}
+        {{- end }}
+        {{- if ne (toString ($cr.devSignupBonus | default "")) "" }}
+        - name: CREDITS_DEV_SIGNUP_BONUS
+          value: {{ $cr.devSignupBonus | quote }}
+        {{- end }}
+        {{- if ne (toString ($cr.defaultLabCost | default "")) "" }}
+        - name: CREDITS_DEFAULT_LAB_COST
+          value: {{ $cr.defaultLabCost | quote }}
+        {{- end }}
+        {{- if $cr.adminEmails }}
+        - name: CREDITS_ADMIN_EMAILS
+          value: {{ $cr.adminEmails | quote }}
+        {{- end }}
         {{- $ts := .Values.global.turnstile | default dict }}
         - name: TURNSTILE_ENABLED
           value: {{ $ts.enabled | default false | quote }}
