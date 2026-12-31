@@ -33,5 +33,4 @@ jobs:
           else
             version="${GITHUB_REF_NAME#linux-image-}"
           fi
-          docker build -t "ghcr.io/hungtran84/kubelab-linux:${version}" images/linux
-          docker push "ghcr.io/hungtran84/kubelab-linux:${version}"
+          docker buildx build --provenance=false --sbom=false --push -t "ghcr.io/hungtran84/kubelab-linux:${version}" images/linux
