@@ -25,3 +25,7 @@ cloudflared:
     enabled: true
   named:
     enabled: true
+  # Trial: run the platform Pods (web, api, operator, cloudflared) on Arm nodes
+  # through the built-in autopilot-arm ComputeClass. Remove this line to go
+  # back to the cluster default ComputeClass (amd64).
+  platformComputeClass: autopilot-arm
