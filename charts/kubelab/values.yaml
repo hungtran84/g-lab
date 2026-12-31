@@ -67,8 +67,8 @@ web:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-web
-    tag: v0.1.0
-    digest: sha256:e085de1bde19e45adbfa0b53e3ecd055877fc23b24e3a380cf5a9dcffad5c4a2
+    tag: v0.2.0
+    digest: sha256:d22daac634af963da6c388ff20d7df13f0f500fe40376c48d2b2572260d440da
     pullPolicy: IfNotPresent
 
 api:
@@ -87,8 +87,8 @@ operator:
   replicaCount: 1
   image:
     repository: ghcr.io/hungtran84/glab-operator
-    tag: sha-15d690f
-    digest: sha256:f17a6078a21451754385ad44f8b604d629e5852dc958a76df13ce11ed82f6af0
+    tag: v0.2.2
+    digest: sha256:cd8eb076ff6d34a44f1e251bdd738ea789c7fa851d9391a1acb31e4c46463567
     pullPolicy: IfNotPresent
 
 cloudflared:

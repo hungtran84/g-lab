@@ -7,6 +7,32 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.2.2] - 2026-12-31
+
+### Changed
+
+- Web v0.2.0 (`2f34edc`, digest `sha256:d22daac634af963da6c388ff20d7df13f0f500fe40376c48d2b2572260d440da`): neutral waiting text for every lab type.
+  While a lab is being prepared, the terminal and the status line show
+  "Preparing your lab environment..." instead of "Provisioning dedicated
+  Kubernetes cluster (lab-xxxx)... this takes ~25-45s.", then rotate ten
+  light, generic messages every 3.5 seconds until the lab is Ready.
+  When the lab is Ready the terminal prints "Lab ready." and
+  "Connecting to your lab terminal..." without the session id. The
+  connected hint matches the lab type (kubectl for Kubernetes, psql for
+  database, ls for Linux). The badge shows "Terminal: waiting" instead of
+  "WS: disconnected" while provisioning. The initial terminal line and the
+  catalog intro no longer say every lab is a Kubernetes cluster.
+- Operator v0.2.2 (`7f133fb`, digest `sha256:cd8eb076ff6d34a44f1e251bdd738ea789c7fa851d9391a1acb31e4c46463567`): the initial
+  status message is "Preparing your lab environment" instead of
+  "Provisioning lab cluster".
+- api v0.2.0 and scenarios v0.2.0 are unchanged.
+
+### Upgrade and rollback
+
+Upgrade with chart 0.2.2. Roll back to 0.2.1 (chart 0.2.1) or to the
+pure Kubernetes baseline with chart 0.1.1 or Argo CD
+`targetRevision: kubelab-v0.1.0`.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed
