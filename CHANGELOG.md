@@ -7,6 +7,22 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+
+- Operator: environment objects that already exist are no longer created
+  again. Concurrent reconciles could otherwise fail a new linux-container or
+  database lab with a quota error ("exceeded quota: lab-quota") even though
+  the pod was running. Operator image `sha-15d690f`,
+  digest `sha256:f17a6078a21451754385ad44f8b604d629e5852dc958a76df13ce11ed82f6af0`.
+  api, web and scenarios are unchanged from 0.2.0.
+
+### Upgrade and rollback
+
+Upgrade from 0.1.x or 0.2.0 with chart 0.2.1. Roll back with chart 0.1.1 or
+Argo CD `targetRevision: kubelab-v0.1.0`.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
