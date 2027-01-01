@@ -35,7 +35,7 @@ spec:
             - -address
             - 0.0.0.0:8000
             - -allowed-hosts
-            - mcp-grafana,mcp-grafana.observability,mcp-grafana.observability.svc,mcp-grafana.observability.svc.cluster.local,localhost,127.0.0.1
+            - mcp-grafana,mcp-grafana:8000,mcp-grafana.observability,mcp-grafana.observability:8000,mcp-grafana.observability.svc,mcp-grafana.observability.svc:8000,mcp-grafana.observability.svc.cluster.local,mcp-grafana.observability.svc.cluster.local:8000,localhost,localhost:8000,127.0.0.1,127.0.0.1:8000
             - -disable-write
           env:
             - name: GRAFANA_URL
