@@ -16,8 +16,12 @@ metadata:
     app.kubernetes.io/part-of: g-lab
 spec:
   podSelector:
-    matchLabels:
-      app.kubernetes.io/name: glab-api
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - glab-api
+          - glab-devops-bot
   policyTypes:
     - Egress
   egress:

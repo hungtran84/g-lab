@@ -68,3 +68,14 @@ output "kubelab_api_iam_db_user" {
   description = "PostgreSQL IAM database username for glab-api."
   value       = trimsuffix(google_service_account.kubelab_api.email, ".gserviceaccount.com")
 }
+
+output "kubelab_devops_bot_service_account" {
+  description = "Google Service Account bound to glab-platform/glab-devops-bot via Workload Identity."
+  value       = google_service_account.kubelab_devops_bot.email
+}
+
+output "kubelab_devops_bot_iam_db_user" {
+  description = "PostgreSQL IAM database username for glab-devops-bot (read-only)."
+  value       = trimsuffix(google_service_account.kubelab_devops_bot.email, ".gserviceaccount.com")
+}
+

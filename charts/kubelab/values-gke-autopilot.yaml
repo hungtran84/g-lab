@@ -49,3 +49,10 @@ api:
   serviceAccount:
     annotations:
       iam.gke.io/gcp-service-account: kubelab-api@glab-dev-2712.iam.gserviceaccount.com
+devops-bot:
+  enabled: true
+  serviceAccount:
+    annotations:
+      iam.gke.io/gcp-service-account: kubelab-devops-bot@glab-dev-2712.iam.gserviceaccount.com
+  cloudsql:
+    user: "kubelab-devops-bot@glab-dev-2712.iam"

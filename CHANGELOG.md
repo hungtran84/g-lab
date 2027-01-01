@@ -7,6 +7,16 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [kubelab-0.12.0] - 2027-01-01
+
+### Added
+- **DevOps Slack bot subchart (devops-bot 0.1.0)** in the kubelab umbrella chart (image ghcr.io/hungtran84/glab-devops-bot:v0.1.0@sha256:eb5b266f26164d15809cfa85e906161f471e022adbd4b02e1f92d0b50046c928, multi-arch amd64/arm64).
+  - Runs on ComputeClass platform, non-root UID 65532, PSS restricted, readOnlyRootFilesystem: true.
+  - Least-privilege read-only ClusterRole (glab-devops-bot-readonly, no Secret access) for pods, events, nodes, namespaces, deployments, LabSession CRs, and Argo CD Application CRs.
+  - Optional gated write Role disabled by default (devops-bot.writeActionsEnabled: false).
+- **Terraform (infra/dev/cloudsql.tf)**: added least-privilege GSA kubelab-devops-bot@glab-dev-2712.iam.gserviceaccount.com with roles/cloudsql.client, roles/cloudsql.instanceUser, Workload Identity binding to glab-platform/glab-devops-bot, and Cloud SQL IAM user kubelab-devops-bot@glab-dev-2712.iam (SELECT-only grants on users, lab_runs, credit_ledger).
+- **NetworkPolicy**: allowed egress on TCP 8000 to namespace observability (mcp-grafana) and extended kubelab-api-database-egress to include glab-devops-bot.
+
 ## [Unreleased]
 
 ### Changed

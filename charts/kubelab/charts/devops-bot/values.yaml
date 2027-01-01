@@ -1,0 +1,41 @@
+enabled: false
+replicaCount: 1
+image:
+  repository: ghcr.io/hungtran84/glab-devops-bot
+  tag: v0.1.0
+  digest: "sha256:eb5b266f26164d15809cfa85e906161f471e022adbd4b02e1f92d0b50046c928"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  annotations: {}
+
+slack:
+  existingSecret: devops-bot-slack
+
+llm:
+  existingSecret: devops-bot-llm
+  provider: cloudflare
+  cloudflareAccountId: "9f07d463a3c9c47054ab25b7b749abac"
+  cloudflareAiGatewayId: "kubelab-devops-bot"
+  model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+rag:
+  vectorizeIndex: "kubelab-docs"
+  embeddingModel: "@cf/baai/bge-m3"
+
+auth:
+  allowedEmails: "hungtran177@gmail.com"
+
+mcpGrafanaUrl: "http://mcp-grafana.observability.svc.cluster.local:8000/mcp"
+
+cloudsql:
+  user: "kubelab-devops-bot@glab-dev-2712.iam"
+
+writeActionsEnabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

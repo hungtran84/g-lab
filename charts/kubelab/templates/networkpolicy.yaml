@@ -51,5 +51,7 @@ spec:
           port: 3000
         - protocol: TCP
           port: 80
+        - protocol: TCP
+          port: 8000
 {{- end }}
 {{- end }}

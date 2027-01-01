@@ -213,3 +213,17 @@ cloudflared:
     enabled: false
     replicaCount: 2
     existingSecret: cloudflared-token
+
+devops-bot:
+  enabled: false
+  replicaCount: 1
+  serviceAccount:
+    annotations: {}
+  image:
+    repository: ghcr.io/hungtran84/glab-devops-bot
+    tag: v0.1.0
+    digest: sha256:eb5b266f26164d15809cfa85e906161f471e022adbd4b02e1f92d0b50046c928
+    pullPolicy: IfNotPresent
+  auth:
+    allowedEmails: "hungtran177@gmail.com"
+  writeActionsEnabled: false

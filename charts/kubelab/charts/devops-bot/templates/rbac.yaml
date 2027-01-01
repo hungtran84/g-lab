@@ -1,0 +1,71 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: glab-devops-bot-readonly
+  labels:
+    app.kubernetes.io/name: glab-devops-bot
+    app.kubernetes.io/part-of: g-lab
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "events", "nodes", "namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["lab.glab.io"]
+    resources: ["labsessions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: glab-devops-bot-readonly
+  labels:
+    app.kubernetes.io/name: glab-devops-bot
+    app.kubernetes.io/part-of: g-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: glab-devops-bot-readonly
+subjects:
+  - kind: ServiceAccount
+    name: glab-devops-bot
+    namespace: {{ .Release.Namespace }}
+{{- if .Values.writeActionsEnabled }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: glab-devops-bot-write
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: glab-devops-bot
+    app.kubernetes.io/part-of: g-lab
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+  - apiGroups: ["lab.glab.io"]
+    resources: ["labsessions"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: glab-devops-bot-write
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: glab-devops-bot
+    app.kubernetes.io/part-of: g-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: glab-devops-bot-write
+subjects:
+  - kind: ServiceAccount
+    name: glab-devops-bot
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -118,3 +118,34 @@ resource "google_sql_user" "kubelab_api_iam" {
   name     = trimsuffix(google_service_account.kubelab_api.email, ".gserviceaccount.com")
   type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 }
+
+resource "google_service_account" "kubelab_devops_bot" {
+  project      = var.project_id
+  account_id   = "kubelab-devops-bot"
+  display_name = "KubeLab DevOps Bot Cloud SQL IAM (read-only)"
+}
+
+resource "google_project_iam_member" "kubelab_devops_bot_cloudsql_roles" {
+  for_each = toset([
+    "roles/cloudsql.client",
+    "roles/cloudsql.instanceUser",
+  ])
+
+  project = var.project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.kubelab_devops_bot.email}"
+}
+
+resource "google_service_account_iam_member" "kubelab_devops_bot_workload_identity" {
+  service_account_id = google_service_account.kubelab_devops_bot.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[glab-platform/glab-devops-bot]"
+}
+
+resource "google_sql_user" "kubelab_devops_bot_iam" {
+  project  = var.project_id
+  instance = module.cloudsql.instance_name
+  name     = trimsuffix(google_service_account.kubelab_devops_bot.email, ".gserviceaccount.com")
+  type     = "CLOUD_IAM_SERVICE_ACCOUNT"
+}
+
