@@ -7,6 +7,11 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [kubelab-0.12.2] - 2027-01-01
+
+### Fixed
+- **devops-bot (0.1.2)**: bumped image to ghcr.io/hungtran84/glab-devops-bot:v0.1.2@sha256:b9daf2dc9950b632d700046ec564968f05813d67390ba6b8bd1b5821898c8e24 fixing mcp-grafana v2.10 datasource UID resolution (list_datasources dict response and type parameter), handling empty Prometheus series gracefully, adding dedicated count_active_labs cross-check tool, and adding structured Slack/tool-call INFO logging.
+
 ## [kubelab-0.12.1] - 2027-01-01
 
 ### Fixed
