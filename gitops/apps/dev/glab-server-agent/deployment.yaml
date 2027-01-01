@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glab-server-agent
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: glab-server-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: glab-server-agent
+        app.kubernetes.io/part-of: g-lab
+    spec:
+      serviceAccountName: glab-server-agent
+      nodeSelector:
+        cloud.google.com/compute-class: platform
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: ghcr.io/hungtran84/glab-server-agent:sha-8563eed
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 8081
+          env:
+            - name: HUB_WS_URL
+              value: "wss://lab2.hungtran.dev/hub/agent/ws"
+            - name: SERVER_ID
+              value: "server-1"
+            - name: SERVER_CAPACITY
+              value: "10"
+            - name: LAB_NAMESPACE
+              value: "glab-platform"
+            - name: SERVER_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: glab-server-agent
+                  key: SERVER_AGENT_TOKEN
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

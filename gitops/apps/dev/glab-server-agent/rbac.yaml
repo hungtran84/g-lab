@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: glab-server-agent
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: glab-server-agent
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+rules:
+  - apiGroups: ["lab.glab.io"]
+    resources: ["labsessions"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
+  - apiGroups: ["lab.glab.io"]
+    resources: ["labsessions/status"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: glab-server-agent
+  namespace: glab-platform
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: glab-server-agent
+subjects:
+  - kind: ServiceAccount
+    name: glab-server-agent
+    namespace: glab-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: glab-server-agent-exec
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: glab-server-agent-exec
+  labels:
+    app.kubernetes.io/name: glab-server-agent
+    app.kubernetes.io/part-of: g-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: glab-server-agent-exec
+subjects:
+  - kind: ServiceAccount
+    name: glab-server-agent
+    namespace: glab-platform
