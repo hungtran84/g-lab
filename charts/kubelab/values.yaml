@@ -221,8 +221,8 @@ devops-bot:
     annotations: {}
   image:
     repository: ghcr.io/hungtran84/glab-devops-bot
-    tag: v0.1.0
-    digest: sha256:eb5b266f26164d15809cfa85e906161f471e022adbd4b02e1f92d0b50046c928
+    tag: v0.1.1
+    digest: sha256:0bd670f7d341193ab4ec6d55473e105ab65b2173a7ccc7a094daa517e21a4651
     pullPolicy: IfNotPresent
   auth:
     allowedEmails: "hungtran177@gmail.com"

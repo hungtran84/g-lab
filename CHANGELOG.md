@@ -7,6 +7,11 @@ and the project uses semantic versions. Component repositories
 (glab-operator, glab-api, glab-web) are tagged `vX.Y.Z`; this repository is
 tagged `kubelab-vX.Y.Z`. Chart versions match the platform version.
 
+## [kubelab-0.12.1] - 2027-01-01
+
+### Fixed
+- **devops-bot (0.1.1)**: bumped image to ghcr.io/hungtran84/glab-devops-bot:v0.1.1@sha256:0bd670f7d341193ab4ec6d55473e105ab65b2173a7ccc7a094daa517e21a4651 fixing Cloudflare Workers AI multi-turn tool calling (content: null sanitization) and updating the agent system prompt to consult rag_retrieve for runbook/debugging questions.
+
 ## [kubelab-0.12.0] - 2027-01-01
 
 ### Added
