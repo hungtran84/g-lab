@@ -4,6 +4,10 @@ name: Terraform OCI
 #   pull request -> plan, posted as a PR comment
 #   push to main -> apply
 #   workflow_dispatch -> choose plan, apply or destroy
+#   schedule (every 30 min, once merged to main) -> apply until both A1 VMs exist;
+#     "Out of host capacity" is treated as an expected retry, not a failure
+#   when an apply brings the instance count to 2 -> open a GitHub issue (emails @hungtran84)
+#     and, if MAIL_USERNAME/MAIL_PASSWORD are set, send an email over SMTP
 # Works on infra/oci.
 
 on:
@@ -17,6 +21,8 @@ on:
     paths:
       - 'infra/oci/**'
       - '.github/workflows/terraform-oci.yml'
+  schedule:
+    - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
       action:
@@ -32,7 +38,11 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Needed to open the "OCI A1 VMs created" issue.
+  issues: write
 
+# One group for every trigger (PR, push, dispatch, schedule), never cancelled,
+# so two runs on infra/oci never overlap.
 concurrency:
   group: terraform-oci
   cancel-in-progress: false
@@ -202,9 +212,122 @@ jobs:
           echo "fmt=${{ steps.fmt.outcome }} validate=${{ steps.validate.outcome }} checkov=${{ steps.checkov.outcome }} plan=${{ steps.plan.outputs.status }}"
           exit 1
 
+      - name: Count instances before apply
+        id: before
+        if: github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+        run: |
+          set -euo pipefail
+          count="$(terraform state list | grep -c '^oci_core_instance\.k3s\[' || true)"
+          echo "count=${count}" >> "${GITHUB_OUTPUT}"
+          echo "Instances in state before apply: ${count}"
+
+      - name: Scheduled run already complete
+        if: github.event_name == 'schedule' && steps.before.outputs.count == '2'
+        run: echo "Both oci-k3s instances already exist in state; nothing to do."
+
       - name: Terraform apply
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
-        run: terraform apply -auto-approve -input=false
+        id: apply
+        if: >-
+          (github.event_name == 'push'
+            || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+            || (github.event_name == 'schedule' && steps.before.outputs.count != '2'))
+        run: |
+          set -uo pipefail
+          set +e
+          terraform apply -auto-approve -input=false -no-color 2>&1 | tee apply.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "${status}" -eq 0 ]; then
+            exit 0
+          fi
+          if grep -q 'Out of host capacity' apply.txt; then
+            # Expected while Oracle has no free A1 capacity; the next scheduled run retries.
+            echo "::notice title=OCI capacity::Out of host capacity. Will retry on the next scheduled run."
+            if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+              exit 0
+            fi
+          fi
+          exit "${status}"
+
+      - name: Check whether both VMs were created in this run
+        id: created
+        if: >-
+          always() && steps.apply.outcome == 'success' && steps.before.outputs.count != '2'
+        run: |
+          set -euo pipefail
+          count="$(terraform state list | grep -c '^oci_core_instance\.k3s\[' || true)"
+          echo "Instances in state after apply: ${count} (before: ${before})"
+          if [ "${count}" = "2" ]; then
+            echo "created=true" >> "${GITHUB_OUTPUT}"
+            {
+              echo "instances<<EOF_INSTANCES"
+              terraform output -json instances | jq -r '.[] | "- \(.name): public IP \(.public_ip), private IP \(.private_ip), \(.shape), \(.ocpus) OCPU / \(.memory_gb) GB"'
+              echo
+              echo "SSH:"
+              terraform output -json instances | jq -r '.[] | "    ssh -i ~/.ssh/oci-lab ubuntu@\(.public_ip)    # \(.name)"'
+              echo "EOF_INSTANCES"
+            } >> "${GITHUB_OUTPUT}"
+          else
+            echo "created=false" >> "${GITHUB_OUTPUT}"
+          fi
+        env:
+          before: ${{ steps.before.outputs.count }}
+
+      - name: Open GitHub issue for the created VMs
+        if: steps.created.outputs.created == 'true'
+        uses: actions/github-script@v7
+        env:
+          INSTANCES: ${{ steps.created.outputs.instances }}
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '@hungtran84 the two Oracle Cloud A1 VMs for the k3s lab are created.',
+              '',
+              process.env.INSTANCES.trim(),
+              '',
+              `Workflow run: ${runUrl}`,
+            ].join('\n');
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'OCI A1 VMs created',
+              body,
+            });
+            core.info(`Opened issue ${issue.data.html_url}`);
+
+      - name: Check optional SMTP secrets
+        id: mail
+        if: steps.created.outputs.created == 'true'
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          if [ -n "${MAIL_USERNAME}" ] && [ -n "${MAIL_PASSWORD}" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "MAIL_USERNAME/MAIL_PASSWORD not set; skipping SMTP email (the GitHub issue still notifies)."
+          fi
+
+      - name: Send success email over SMTP
+        if: steps.created.outputs.created == 'true' && steps.mail.outputs.enabled == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: 'OCI A1 VMs created'
+          to: hungtran177@gmail.com
+          from: ${{ secrets.MAIL_USERNAME }}
+          body: |
+            The two Oracle Cloud A1 VMs for the k3s lab are created.
+
+            ${{ steps.created.outputs.instances }}
+
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Terraform destroy
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'

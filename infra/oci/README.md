@@ -32,6 +32,32 @@ For local runs the same values can go in a git-ignored `terraform.tfvars`
 `.github/workflows/terraform-oci.yml` plans on pull requests (with a PR comment), applies on
 push to `main`, and supports `workflow_dispatch` with plan, apply or destroy.
 
+It also runs on a schedule every 30 minutes (`cron: '*/30 * * * *'`) to retry the A1
+capacity. Scheduled runs only start once the workflow is on the default branch (`main`).
+A scheduled run first checks `terraform state list`: if both `oci_core_instance.k3s`
+instances already exist, it exits successfully without applying. Otherwise it runs
+`terraform apply -auto-approve`. "Out of host capacity" on a scheduled run is reported as a
+notice and the job stays green, so no failure emails are sent every 30 minutes. Any other
+error (credentials, backend, and so on) fails the job. All triggers share the concurrency
+group `terraform-oci` and are never cancelled, so runs never overlap.
+
+### Success notification
+
+When an apply (scheduled, push to `main`, or manual) brings the number of k3s instances in
+state to 2, the workflow notifies you:
+
+1. **GitHub issue (no extra secret).** It opens an issue titled `OCI A1 VMs created` with the
+   VM names, public and private IPs and the SSH commands (`ssh -i ~/.ssh/oci-lab ubuntu@<IP>`),
+   and mentions `@hungtran84`. GitHub emails that mention to the account's notification
+   address. The workflow needs `issues: write`, which is already set in the workflow.
+2. **Optional SMTP email.** If the repository secrets `MAIL_USERNAME` (Gmail address) and
+   `MAIL_PASSWORD` (Gmail app password) are both set, it also sends the same details to
+   `hungtran177@gmail.com` through `smtp.gmail.com` using `dawidd6/action-send-mail`.
+   If either secret is missing, this step is skipped.
+
+Required OCI secrets: `OCI_TENANCY_OCID`, `OCI_USER_OCID`, `OCI_FINGERPRINT`,
+`OCI_PRIVATE_KEY`, `OCI_REGION`, `TF_STATE_BUCKET_OCI`, `OCI_NAMESPACE`, `OCI_SSH_PUBLIC_KEY`.
+
 ## Notes
 
 - Always Free limits: 2 A1 OCPU / 12 GB RAM total, 200 GB block storage including boot volumes.
