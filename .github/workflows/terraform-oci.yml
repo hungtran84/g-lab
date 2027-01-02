@@ -1,0 +1,334 @@
+name: Terraform OCI
+
+# Oracle Cloud counterpart of terraform.yml (GCP):
+#   pull request -> plan, posted as a PR comment
+#   push to main -> apply
+#   workflow_dispatch -> choose plan, apply or destroy
+#   schedule (every 30 min, once merged to main) -> apply until both A1 VMs exist;
+#     "Out of host capacity" is treated as an expected retry, not a failure
+#   when an apply brings the instance count to 2 -> open a GitHub issue (emails @hungtran84)
+#     and, if MAIL_USERNAME/MAIL_PASSWORD are set, send an email over SMTP
+# Works on infra/oci.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/oci/**'
+      - '.github/workflows/terraform-oci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/oci/**'
+      - '.github/workflows/terraform-oci.yml'
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Terraform action
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+  pull-requests: write
+  # Needed to open the "OCI A1 VMs created" issue.
+  issues: write
+
+# One group for every trigger (PR, push, dispatch, schedule), never cancelled,
+# so two runs on infra/oci never overlap.
+concurrency:
+  group: terraform-oci
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/oci
+    env:
+      TF_VAR_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
+      TF_VAR_ssh_public_key: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure OCI CLI credentials
+        env:
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+        run: |
+          set -euo pipefail
+          for v in OCI_TENANCY_OCID OCI_USER_OCID OCI_FINGERPRINT OCI_PRIVATE_KEY OCI_REGION; do
+            if [ -z "${!v}" ]; then echo "Missing secret ${v}" >&2; exit 1; fi
+          done
+          if [ -z "${TF_VAR_ssh_public_key}" ]; then echo "Missing secret OCI_SSH_PUBLIC_KEY" >&2; exit 1; fi
+          mkdir -p ~/.oci
+          umask 077
+          printf '%s\n' "${OCI_PRIVATE_KEY}" > ~/.oci/oci_api_key.pem
+          cat > ~/.oci/config <<EOF
+          [DEFAULT]
+          user=${OCI_USER_OCID}
+          fingerprint=${OCI_FINGERPRINT}
+          tenancy=${OCI_TENANCY_OCID}
+          region=${OCI_REGION}
+          key_file=~/.oci/oci_api_key.pem
+          EOF
+          sed -i 's/^[[:space:]]*//' ~/.oci/config
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          # The native "oci" backend needs Terraform >= 1.12.
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform fmt
+        id: fmt
+        continue-on-error: true
+        run: terraform fmt -check
+
+      - name: Terraform init
+        id: init
+        env:
+          TF_STATE_BUCKET_OCI: ${{ secrets.TF_STATE_BUCKET_OCI }}
+          OCI_NAMESPACE: ${{ secrets.OCI_NAMESPACE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TF_STATE_BUCKET_OCI}" ] || [ -z "${OCI_NAMESPACE}" ]; then
+            echo "Secrets TF_STATE_BUCKET_OCI and OCI_NAMESPACE must be set." >&2
+            exit 1
+          fi
+          terraform init -input=false \
+            -backend-config="bucket=${TF_STATE_BUCKET_OCI}" \
+            -backend-config="namespace=${OCI_NAMESPACE}"
+
+      - name: Terraform validate
+        id: validate
+        continue-on-error: true
+        run: terraform validate
+
+      - name: Checkov security scan
+        id: checkov
+        continue-on-error: true
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/oci
+          framework: terraform
+          download_external_modules: true
+          soft_fail: false
+          quiet: true
+          compact: true
+
+      - name: Terraform plan
+        id: plan
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          set +e
+          terraform plan -no-color -input=false > plan.txt 2>&1
+          status=$?
+          set -e
+          echo "status=${status}" >> "${GITHUB_OUTPUT}"
+          cat plan.txt
+          exit "${status}"
+
+      - name: Comment plan on pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          FMT_OUTCOME: ${{ steps.fmt.outcome }}
+          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
+          CHECKOV_OUTCOME: ${{ steps.checkov.outcome }}
+          PLAN_STATUS: ${{ steps.plan.outputs.status }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const marker = '<!-- terraform-plan:oci -->';
+            const planPath = path.join(process.env.GITHUB_WORKSPACE, 'infra', 'oci', 'plan.txt');
+            let plan = fs.existsSync(planPath) ? fs.readFileSync(planPath, 'utf8') : '(no plan output)';
+            const limit = 60000;
+            if (plan.length > limit) {
+              plan = plan.slice(0, limit) + '\n\n... truncated ...';
+            }
+            const label = (outcome) => outcome === 'success' ? 'passed' : (outcome === 'skipped' ? 'skipped' : 'failed');
+            const status = process.env.PLAN_STATUS === '0' ? 'succeeded' : 'failed';
+            const body = [
+              marker,
+              `### Terraform plan: \`oci\` (${status})`,
+              '',
+              `Checks: fmt **${label(process.env.FMT_OUTCOME)}**, validate **${label(process.env.VALIDATE_OUTCOME)}**, Checkov **${label(process.env.CHECKOV_OUTCOME)}**, plan **${status}**`,
+              '',
+              '<details>',
+              '<summary>Show plan</summary>',
+              '',
+              '~~~text',
+              plan,
+              '~~~',
+              '',
+              '</details>',
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
+
+      - name: Fail if a check failed
+        if: steps.fmt.outcome != 'success' || steps.validate.outcome != 'success' || steps.checkov.outcome != 'success' || ((github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')) && steps.plan.outputs.status != '0')
+        run: |
+          echo "fmt=${{ steps.fmt.outcome }} validate=${{ steps.validate.outcome }} checkov=${{ steps.checkov.outcome }} plan=${{ steps.plan.outputs.status }}"
+          exit 1
+
+      - name: Count instances before apply
+        id: before
+        if: github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+        run: |
+          set -euo pipefail
+          count="$(terraform state list | grep -c '^oci_core_instance\.k3s\[' || true)"
+          echo "count=${count}" >> "${GITHUB_OUTPUT}"
+          echo "Instances in state before apply: ${count}"
+
+      - name: Scheduled run already complete
+        if: github.event_name == 'schedule' && steps.before.outputs.count == '2'
+        run: echo "Both oci-k3s instances already exist in state; nothing to do."
+
+      - name: Terraform apply
+        id: apply
+        if: >-
+          (github.event_name == 'push'
+            || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+            || (github.event_name == 'schedule' && steps.before.outputs.count != '2'))
+        run: |
+          set -uo pipefail
+          set +e
+          terraform apply -auto-approve -input=false -no-color 2>&1 | tee apply.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "${status}" -eq 0 ]; then
+            exit 0
+          fi
+          if grep -q 'Out of host capacity' apply.txt; then
+            # Expected while Oracle has no free A1 capacity; the next scheduled run retries.
+            echo "::notice title=OCI capacity::Out of host capacity. Will retry on the next scheduled run."
+            if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+              exit 0
+            fi
+          fi
+          exit "${status}"
+
+      - name: Check whether both VMs were created in this run
+        id: created
+        if: >-
+          always() && steps.apply.outcome == 'success' && steps.before.outputs.count != '2'
+        run: |
+          set -euo pipefail
+          count="$(terraform state list | grep -c '^oci_core_instance\.k3s\[' || true)"
+          echo "Instances in state after apply: ${count} (before: ${before})"
+          if [ "${count}" = "2" ]; then
+            echo "created=true" >> "${GITHUB_OUTPUT}"
+            {
+              echo "instances<<EOF_INSTANCES"
+              terraform output -json instances | jq -r '.[] | "- \(.name): public IP \(.public_ip), private IP \(.private_ip), \(.shape), \(.ocpus) OCPU / \(.memory_gb) GB"'
+              echo
+              echo "SSH:"
+              terraform output -json instances | jq -r '.[] | "    ssh -i ~/.ssh/oci-lab ubuntu@\(.public_ip)    # \(.name)"'
+              echo "EOF_INSTANCES"
+            } >> "${GITHUB_OUTPUT}"
+          else
+            echo "created=false" >> "${GITHUB_OUTPUT}"
+          fi
+        env:
+          before: ${{ steps.before.outputs.count }}
+
+      - name: Open GitHub issue for the created VMs
+        if: steps.created.outputs.created == 'true'
+        uses: actions/github-script@v7
+        env:
+          INSTANCES: ${{ steps.created.outputs.instances }}
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '@hungtran84 the two Oracle Cloud A1 VMs for the k3s lab are created.',
+              '',
+              process.env.INSTANCES.trim(),
+              '',
+              `Workflow run: ${runUrl}`,
+            ].join('\n');
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'OCI A1 VMs created',
+              body,
+            });
+            core.info(`Opened issue ${issue.data.html_url}`);
+
+      - name: Check optional SMTP secrets
+        id: mail
+        if: steps.created.outputs.created == 'true'
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          if [ -n "${MAIL_USERNAME}" ] && [ -n "${MAIL_PASSWORD}" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "MAIL_USERNAME/MAIL_PASSWORD not set; skipping SMTP email (the GitHub issue still notifies)."
+          fi
+
+      - name: Send success email over SMTP
+        if: steps.created.outputs.created == 'true' && steps.mail.outputs.enabled == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: 'OCI A1 VMs created'
+          to: hungtran177@gmail.com
+          from: ${{ secrets.MAIL_USERNAME }}
+          body: |
+            The two Oracle Cloud A1 VMs for the k3s lab are created.
+
+            ${{ steps.created.outputs.instances }}
+
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Terraform destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+        run: terraform destroy -auto-approve -input=false

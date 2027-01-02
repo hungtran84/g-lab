@@ -1,0 +1,12 @@
+#cloud-config
+hostname: ${hostname}
+preserve_hostname: false
+package_update: false
+packages:
+  - curl
+runcmd:
+  # OCI Ubuntu images ship iptables REJECT rules that break k3s pod/service traffic.
+  - iptables -P INPUT ACCEPT || true
+  - iptables -P FORWARD ACCEPT || true
+  - iptables -F || true
+  - netfilter-persistent save || true
